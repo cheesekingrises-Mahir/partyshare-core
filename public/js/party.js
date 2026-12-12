@@ -1,0 +1,613 @@
+// Party room: WhatsApp-like session. Polling every 2s renders members /
+// chat bubbles / files-by-sharer / code files (+ live comments in viewer).
+(function () {
+  var session = PartyAPI.getSession();
+  if (!session || !session.code || !session.token) {
+    location.replace('/');
+    return;
+  }
+  var esc = PartyUI.esc;
+  var blobUrls = {};       // shareId -> object URL (image previews, cached)
+  var codeCache = {};      // codeId -> full codeFile (with content)
+  var lastShareCount = -1;
+  var previewShare = null;
+  var viewerCodeId = null; // currently open code file in viewer
+  var lastCommentSig = '';
+  var stopped = false;
+  var AVATAR_COLORS = [
+    'linear-gradient(135deg,#6d28d9,#db2777)', 'linear-gradient(135deg,#2563eb,#06b6d4)',
+    'linear-gradient(135deg,#059669,#84cc16)', 'linear-gradient(135deg,#d97706,#ef4444)',
+    'linear-gradient(135deg,#7c3aed,#2563eb)', 'linear-gradient(135deg,#db2777,#f59e0b)',
+  ];
+  function avatarHtml(name, id, small) {
+    var key = String(id || name || '?');
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    var initial = esc((name || '?').trim().charAt(0) || '?');
+    return '<div class="avatar' + (small ? ' sm' : '') + '" style="background:' +
+      AVATAR_COLORS[h % AVATAR_COLORS.length] + '">' + initial + '</div>';
+  }
+  function bnNum(n) {
+    return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
+  }
+  function $(id) { return document.getElementById(id); }
+
+  $('party-code').textContent = session.code;
+  $('invite-code-text').textContent = session.code;
+
+  function applyConfig(cfg) {
+    if (!cfg) return;
+    PartyAPI.setConfig(cfg);
+    if (cfg.maxUploadBytes) {
+      document.querySelectorAll('[data-upload-limit]').forEach(function (el) {
+        el.textContent = PartyAPI.formatMB(cfg.maxUploadBytes);
+      });
+    }
+    if (cfg.maxCodeBytes) {
+      document.querySelectorAll('[data-code-limit]').forEach(function (el) {
+        el.textContent = Math.round(cfg.maxCodeBytes / 1024) + ' KB';
+      });
+    }
+    if (cfg.codeLanguages) fillLanguages(cfg.codeLanguages);
+  }
+  var languagesFilled = false;
+  function fillLanguages(list) {
+    if (languagesFilled || !list || !list.length) return;
+    languagesFilled = true;
+    var sel = $('code-language');
+    list.forEach(function (lang) {
+      var opt = document.createElement('option');
+      opt.value = lang; opt.textContent = lang;
+      sel.appendChild(opt);
+    });
+  }
+  PartyAPI.getConfig().then(applyConfig);
+  $(session.isHost ? 'end-btn' : 'leave-btn').hidden = false;
+
+  document.querySelectorAll('.js-copy-code').forEach(function (b) {
+    b.addEventListener('click', function () {
+      PartyUI.copyText(session.code, 'পার্টি কোড কপি হয়েছে: ' + session.code);
+    });
+  });
+  document.querySelectorAll('.js-copy-invite').forEach(function (b) {
+    b.addEventListener('click', function () {
+      PartyUI.copyText(location.origin + '/?code=' + encodeURIComponent(session.code),
+        'ইনভাইট লিংক কপি হয়েছে!');
+    });
+  });
+
+  // ---- Mobile tabs + side tabs (files | code) ----
+  function showPanel(name) {
+    ['chat', 'members', 'files'].forEach(function (n) {
+      $('panel-' + n).classList.toggle('active', n === name);
+    });
+    document.querySelectorAll('.party-tabs button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === name);
+    });
+    if (name === 'chat') scrollFeedBottom(false);
+  }
+  document.querySelectorAll('.party-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { showPanel(b.getAttribute('data-tab')); });
+  });
+  function showSide(name) {
+    $('side-files').hidden = name !== 'files';
+    $('side-code').hidden = name !== 'code';
+    document.querySelectorAll('.side-tabs button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-side') === name);
+    });
+  }
+  document.querySelectorAll('.side-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { showSide(b.getAttribute('data-side')); });
+  });
+
+  function scrollFeedBottom(smooth) {
+    var feed = $('feed');
+    feed.scrollTo({ top: feed.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  // ---- Render ----
+  function render(party) {
+    $('seats').textContent = bnNum(party.memberCount) + '/' + bnNum(party.maxMembers) + ' জন';
+    $('members-count').textContent = '(' + bnNum(party.memberCount) + '/' + bnNum(party.maxMembers) + ')';
+    $('members-tab-count').textContent = '(' + bnNum(party.memberCount) + ')';
+    if (party.maxUploadBytes) applyConfig({ maxUploadBytes: party.maxUploadBytes });
+    if (party.expiresAt) {
+      var exp = 'পার্টি থাকবে ' + PartyUI.formatTime(party.expiresAt) + ' পর্যন্ত';
+      $('party-expiry').textContent = exp;
+      $('party-expiry-2').textContent = exp;
+    }
+    $('avatar-stack').innerHTML = party.members.map(function (m) {
+      return avatarHtml(m.name, m.id, true);
+    }).join('');
+
+    $('members').innerHTML = party.members.map(function (m) {
+      return '<div class="member">' + avatarHtml(m.name, m.id, false) +
+        '<div style="min-width:0"><div class="nm">' + esc(m.name) +
+        (m.id === session.memberId ? ' <span class="badge badge-you">আপনি</span>' : '') +
+        (m.isHost ? ' <span class="badge badge-host">হোস্ট</span>' : '') +
+        '</div><div class="sub">' + (m.isHost ? 'হোস্ট' : 'সদস্য') +
+        ' · জয়েন ' + esc(PartyUI.formatTime(m.joinedAt)) + '</div></div></div>';
+    }).join('') || '<div class="empty">কেউ নেই</div>';
+
+    renderFeed(party);
+    renderFiles(party);
+    renderCodeFiles(party);
+    if (viewerCodeId) renderViewerChrome(party);
+    window.__lastParty = party;
+  }
+
+  function renderFeed(party) {
+    var feed = $('feed');
+    var prevScroll = feed.scrollTop;
+    var nearBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140;
+    if (!party.shares.length) {
+      feed.innerHTML = '<div class="empty">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+        '<div>এখনো কিছু শেয়ার হয়নি। প্রথম মেসেজ, ছবি, ফাইল বা কোড পাঠান!</div></div>';
+    } else {
+      feed.innerHTML = party.shares.map(function (s) {
+        var own = s.senderId === session.memberId;
+        var meta = '<div class="msg-meta">' + (own ? 'আপনি' : esc(s.senderName)) +
+          ' <span class="msg-time">· ' + esc(PartyUI.formatTime(s.createdAt)) + '</span></div>';
+        var inner = meta;
+        if (s.type === 'text') {
+          inner += '<div class="txt">' + esc(s.text) + '</div>' +
+            '<div class="bubble-actions"><button class="btn btn-ghost btn-small" data-copy="' +
+            esc(s.id) + '">কপি</button></div>';
+        } else if (s.type === 'image') {
+          var src = blobUrls[s.id] || '';
+          inner += (src
+            ? '<img class="preview" data-preview="' + esc(s.id) + '" src="' + src + '" alt="' + esc(s.filename) + '">'
+            : '<div class="muted">ছবি লোড হচ্ছে…</div>') +
+            '<div class="file-name">' + esc(s.filename) + ' <span class="muted">(' +
+            esc(PartyUI.formatSize(s.size)) + ')</span></div>' +
+            '<div class="bubble-actions">' +
+            '<button class="btn btn-small" data-preview="' + esc(s.id) + '">প্রিভিউ</button>' +
+            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">ডাউনলোড</button></div>';
+        } else if (s.type === 'code') {
+          var cf = (party.codeFiles || []).find(function (f) { return f.id === s.codeId; });
+          inner += '<button type="button" class="file-card" data-open-code="' + esc(s.codeId) + '">' +
+            '<span class="file-icon code">&lt;/&gt;</span>' +
+            '<span class="file-main"><span class="file-name" style="font-family:var(--mono)">' +
+            esc(s.displayName || s.filename) + '</span>' +
+            '<span class="file-sub" style="display:block">' +
+            '<span class="badge lang-badge">' + esc(s.language || 'text') + '</span> ' +
+            (cf ? esc(PartyUI.formatSize(cf.size)) + ' · 💬 ' + bnNum(cf.commentCount) + ' কমেন্ট · ' : '') +
+            'খুলতে ক্লিক করুন</span></span></button>';
+        } else {
+          inner += '<div class="file-card" style="cursor:default">' +
+            '<span class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>' +
+            '<span class="file-main"><span class="file-name">' + esc(s.filename) + '</span>' +
+            '<span class="file-sub" style="display:block">' + esc(PartyUI.formatSize(s.size)) + '</span></span></div>' +
+            '<div class="bubble-actions">' +
+            '<button class="btn btn-small" data-preview="' + esc(s.id) + '">প্রিভিউ</button>' +
+            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">ডাউনলোড</button></div>';
+        }
+        return '<div class="msg' + (own ? ' own' : '') + '">' +
+          (own ? '' : avatarHtml(s.senderName, s.senderId, true)) +
+          '<div class="msg-bubble">' + inner + '</div></div>';
+      }).join('');
+    }
+    party.shares.forEach(function (s) {
+      if (s.type === 'image' && !blobUrls[s.id] && !blobUrls[s.id + ':loading']) {
+        blobUrls[s.id + ':loading'] = true;
+        PartyAPI.downloadBlob(session, s.id, true).then(function (blob) {
+          blobUrls[s.id] = URL.createObjectURL(blob);
+          delete blobUrls[s.id + ':loading'];
+          if (!stopped && window.__lastParty) render(window.__lastParty);
+        }).catch(function () { delete blobUrls[s.id + ':loading']; });
+      }
+    });
+    if (party.shares.length !== lastShareCount) {
+      var first = lastShareCount === -1;
+      lastShareCount = party.shares.length;
+      // Jump on first load; afterwards only if user was near the bottom
+      // (don't yank them away while reading older messages).
+      if (first || nearBottom) scrollFeedBottom(!first);
+      else feed.scrollTop = prevScroll;
+    } else {
+      feed.scrollTop = prevScroll;
+    }
+  }
+
+  function renderFiles(party) {
+    var fileShares = party.shares.filter(function (s) { return s.type === 'file' || s.type === 'image'; });
+    var codeCount = (party.codeFiles || []).length;
+    $('code-count').textContent = codeCount ? '(' + bnNum(codeCount) + ')' : '';
+    $('files-tab-count').textContent =
+      (fileShares.length + codeCount) ? '(' + bnNum(fileShares.length + codeCount) + ')' : '';
+    var filesEl = $('files');
+    if (!fileShares.length) {
+      filesEl.innerHTML = '<div class="empty">এখনো কোনো ফাইল নেই</div>';
+      return;
+    }
+    var groups = {};
+    var order = [];
+    fileShares.forEach(function (s) {
+      var key = s.senderId || s.senderName; // group by id: same names stay separate
+      if (!groups[key]) { groups[key] = { name: s.senderName, id: s.senderId, items: [] }; order.push(key); }
+      groups[key].items.push(s);
+    });
+    filesEl.innerHTML = order.map(function (key) {
+      return '<div class="group-title">' + avatarHtml(groups[key].name, groups[key].id, true) +
+        esc(groups[key].name) + ' <span class="muted">(' + bnNum(groups[key].items.length) + ')</span></div>' +
+        groups[key].items.map(function (s) {
+          return '<div class="mini-file"><span class="file-name">' + esc(s.filename) +
+            ' <span class="muted">(' + esc(PartyUI.formatSize(s.size)) + ')</span></span>' +
+            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">ডাউনলোড</button></div>';
+        }).join('');
+    }).join('');
+  }
+
+  function renderCodeFiles(party) {
+    var list = party.codeFiles || [];
+    var el = $('code-files');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">এখনো কোনো কোড ফাইল নেই। &lt;/&gt; কোড বাটনে শেয়ার করুন।</div>';
+      return;
+    }
+    el.innerHTML = list.map(function (f) {
+      return '<button type="button" class="code-card' + (f.id === viewerCodeId ? ' active' : '') +
+        '" data-open-code="' + esc(f.id) + '">' +
+        '<span class="file-icon code">&lt;/&gt;</span>' +
+        '<span class="file-main"><span class="file-name" style="font-family:var(--mono)">' +
+        esc(f.displayName) + '</span>' +
+        '<span class="file-sub" style="display:block">' +
+        '<span class="badge lang-badge">' + esc(f.language) + '</span> ' +
+        esc(f.senderName) + ' · ' + esc(PartyUI.formatTime(f.createdAt)) +
+        ' · 💬 ' + bnNum(f.commentCount) + '</span></span></button>';
+    }).join('');
+  }
+
+  async function refresh() {
+    if (stopped) return;
+    try {
+      var data = await PartyAPI.state(session);
+      PartyUI.showError('party-error', '');
+      if (data.config) applyConfig(data.config);
+      render(data.party);
+    } catch (err) {
+      if (err.status === 401 || err.status === 404) {
+        stopped = true;
+        PartyUI.showError('party-error', err.message + ' হোমে ফিরিয়ে নেওয়া হচ্ছে…');
+        PartyAPI.clearSession();
+        setTimeout(function () { location.href = '/'; }, 2200);
+      } else {
+        PartyUI.showError('party-error', err.message + ' আবার চেষ্টা করা হচ্ছে…');
+      }
+    }
+  }
+  refresh();
+  var pollTimer = setInterval(refresh, 2000);
+
+  // ---- Send text (Enter / button), auto-resize, paste files ----
+  var input = $('message-input');
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+  }
+  input.addEventListener('input', function () { autoResize(input); });
+  async function sendText() {
+    var text = input.value.trim();
+    if (!text) { PartyUI.toast('কিছু লিখুন, তারপর পাঠান।', true); input.focus(); return; }
+    var btn = $('send-btn');
+    btn.disabled = true;
+    try {
+      await PartyAPI.message(session, text);
+      input.value = '';
+      autoResize(input);
+      lastShareCount = -1; // force scroll to own new message
+      await refresh();
+    } catch (err) {
+      PartyUI.toast(err.message, true);
+    } finally { btn.disabled = false; input.focus(); }
+  }
+  $('send-btn').addEventListener('click', sendText);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
+  });
+  document.addEventListener('paste', function (e) {
+    var files = e.clipboardData && e.clipboardData.files;
+    if (files && files.length) { e.preventDefault(); uploadFiles(files); }
+  });
+
+  // ---- Upload image/file (buttons, drag-drop, paste) ----
+  async function uploadFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    for (var i = 0; i < files.length; i++) {
+      try {
+        PartyUI.toast('আপলোড হচ্ছে: ' + files[i].name);
+        await PartyAPI.uploadFile(session, files[i]);
+        PartyUI.toast('শেয়ার হয়েছে: ' + files[i].name);
+      } catch (err) {
+        PartyUI.toast(err.message, true);
+      }
+    }
+    if (files.length) { lastShareCount = -1; refresh(); }
+  }
+  var imageInput = $('image-input');
+  var fileInput = $('file-input');
+  $('attach-image-btn').addEventListener('click', function () { imageInput.click(); });
+  $('attach-file-btn').addEventListener('click', function () { fileInput.click(); });
+  imageInput.addEventListener('change', function () { uploadFiles(imageInput.files); imageInput.value = ''; });
+  fileInput.addEventListener('change', function () { uploadFiles(fileInput.files); fileInput.value = ''; });
+
+  var overlay = $('drop-overlay');
+  var dragDepth = 0;
+  window.addEventListener('dragenter', function (e) {
+    e.preventDefault(); dragDepth++; overlay.className = 'drop-overlay on';
+  });
+  window.addEventListener('dragleave', function (e) {
+    e.preventDefault(); dragDepth--;
+    if (dragDepth <= 0) { dragDepth = 0; overlay.className = 'drop-overlay'; }
+  });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault(); dragDepth = 0; overlay.className = 'drop-overlay';
+    if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);
+  });
+
+  // ---- Code dialog ----
+  var EXT_LANG = {
+    py: 'python', js: 'javascript', mjs: 'javascript', ts: 'typescript',
+    html: 'html', htm: 'html', css: 'css', java: 'java', c: 'c', cpp: 'cpp',
+    cs: 'csharp', php: 'php', rb: 'ruby', go: 'go', rs: 'rust', sql: 'sql',
+    sh: 'bash', json: 'json', xml: 'xml', md: 'markdown', kt: 'kotlin',
+    swift: 'swift', dart: 'dart', txt: 'text',
+  };
+  function openCodeDialog() {
+    PartyUI.showError('code-error', '');
+    $('code-dialog').className = 'modal on';
+    setTimeout(function () { $('code-filename').focus(); }, 50);
+  }
+  function closeCodeDialog() { $('code-dialog').className = 'modal'; }
+  $('code-btn').addEventListener('click', openCodeDialog);
+  $('code-btn-2').addEventListener('click', openCodeDialog);
+  $('code-dialog-close').addEventListener('click', closeCodeDialog);
+  $('code-cancel-btn').addEventListener('click', closeCodeDialog);
+  $('code-dialog').addEventListener('click', function (e) { if (e.target === this) closeCodeDialog(); });
+  $('code-filename').addEventListener('input', function () {
+    var ext = ($('code-filename').value.split('.').pop() || '').toLowerCase();
+    var sel = $('code-language');
+    if (sel.value === 'auto' && EXT_LANG[ext]) {
+      $('code-size-note').textContent = 'Auto ভাষা: ' + EXT_LANG[ext];
+    }
+  });
+  $('code-content').addEventListener('input', function () {
+    var bytes = new Blob([$('code-content').value]).size;
+    $('code-size-note').textContent = bytes ? 'আকার: ' + PartyUI.formatSize(bytes) : '';
+  });
+  $('code-content').addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') { // keep Tab inside the code editor
+      e.preventDefault();
+      var el = e.target;
+      el.setRangeText('    ', el.selectionStart, el.selectionEnd, 'end');
+    }
+  });
+  $('code-share-btn').addEventListener('click', async function () {
+    var filename = $('code-filename').value.trim();
+    var language = $('code-language').value;
+    var content = $('code-content').value;
+    if (!filename) return PartyUI.showError('code-error', 'ফাইলের নাম লিখুন (যেমন: main.py)।');
+    if (!content.trim()) return PartyUI.showError('code-error', 'কোড খালি — কিছু কোড লিখুন বা পেস্ট করুন।');
+    var btn = $('code-share-btn');
+    btn.disabled = true;
+    try {
+      var res = await PartyAPI.createCode(session, filename, language, content);
+      codeCache[res.codeFile.id] = res.codeFile;
+      closeCodeDialog();
+      $('code-content').value = '';
+      $('code-size-note').textContent = '';
+      PartyUI.toast('কোড শেয়ার হয়েছে: ' + res.codeFile.displayName);
+      lastShareCount = -1;
+      showSide('code');
+      await refresh();
+      openCodeViewer(res.codeFile.id);
+    } catch (err) {
+      PartyUI.showError('code-error', err.message);
+    } finally { btn.disabled = false; }
+  });
+
+  // ---- Code viewer + comments ----
+  function findCodeFileMeta(party, id) {
+    return ((party && party.codeFiles) || []).find(function (f) { return f.id === id; }) || null;
+  }
+  async function openCodeViewer(codeId) {
+    viewerCodeId = codeId;
+    lastCommentSig = '';
+    $('code-viewer').className = 'modal on';
+    $('viewer-code').textContent = 'লোড হচ্ছে…';
+    $('line-numbers').textContent = '1';
+    if (window.__lastParty) renderViewerChrome(window.__lastParty);
+    try {
+      var res = await PartyAPI.getCode(session, codeId);
+      codeCache[codeId] = res.codeFile;
+      if (viewerCodeId !== codeId) return; // user already switched away
+      paintCode(res.codeFile);
+      if (window.__lastParty) renderViewerChrome(window.__lastParty);
+    } catch (err) {
+      PartyUI.toast(err.message, true);
+      $('viewer-code').textContent = '';
+    }
+  }
+  function paintCode(f) {
+    // XSS-safe: textContent only, never innerHTML for code.
+    $('viewer-code').textContent = f.content;
+    var lines = f.content.split('\n').length;
+    var nums = [];
+    for (var i = 1; i <= lines; i++) nums.push(i);
+    $('line-numbers').textContent = nums.join('\n');
+    $('code-view').scrollTop = 0;
+  }
+  function renderViewerChrome(party) {
+    var meta = findCodeFileMeta(party, viewerCodeId);
+    var cached = codeCache[viewerCodeId];
+    var f = meta || cached;
+    if (!f) return;
+    $('viewer-name').textContent = f.displayName;
+    $('viewer-lang').textContent = f.language;
+    $('viewer-meta').textContent =
+      f.senderName + ' শেয়ার করেছেন · ' + PartyUI.formatTime(f.createdAt) +
+      ' · ' + PartyUI.formatSize(f.size);
+    // File tabs: click another file to switch inside the viewer.
+    $('viewer-tabs').innerHTML = (party.codeFiles || []).map(function (x) {
+      return '<button type="button" data-open-code="' + esc(x.id) + '"' +
+        (x.id === viewerCodeId ? ' class="active"' : '') + '>' +
+        esc(x.displayName) + '</button>';
+    }).join('');
+    renderComments(meta ? meta.comments : (cached ? cached.comments : []));
+    renderCodeFiles(party); // refresh active highlight in side panel
+  }
+  function renderComments(comments) {
+    comments = comments || [];
+    var sig = viewerCodeId + ':' + comments.length + ':' +
+      (comments.length ? comments[comments.length - 1].id : '');
+    if (sig === lastCommentSig) return; // don't clobber scroll/draft on every poll
+    lastCommentSig = sig;
+    $('comment-count').textContent = '(' + bnNum(comments.length) + ')';
+    var list = $('comment-list');
+    if (!comments.length) {
+      list.innerHTML = '<div class="empty">এখনো কমেন্ট নেই — প্রথম ডিবাগ নোট লিখুন।</div>';
+      return;
+    }
+    list.innerHTML = comments.map(function (c) {
+      var own = c.senderId === session.memberId;
+      return '<div class="comment' + (own ? ' own' : '') + '">' +
+        avatarHtml(c.senderName, c.senderId, true) +
+        '<div class="comment-body"><div class="comment-meta">' +
+        (own ? 'আপনি' : esc(c.senderName)) + ' · ' + esc(PartyUI.formatTime(c.createdAt)) +
+        '</div>' + esc(c.text) + '</div></div>';
+    }).join('');
+    list.scrollTop = list.scrollHeight;
+  }
+  function closeCodeViewer() {
+    $('code-viewer').className = 'modal';
+    viewerCodeId = null;
+    lastCommentSig = '';
+    if (window.__lastParty) renderCodeFiles(window.__lastParty);
+  }
+  $('viewer-close-btn').addEventListener('click', closeCodeViewer);
+  $('code-viewer').addEventListener('click', function (e) { if (e.target === this) closeCodeViewer(); });
+  $('viewer-copy-btn').addEventListener('click', function () {
+    var f = codeCache[viewerCodeId];
+    if (f) PartyUI.copyText(f.content, 'কোড কপি হয়েছে: ' + f.displayName);
+  });
+  $('viewer-download-btn').addEventListener('click', async function () {
+    var f = codeCache[viewerCodeId] || findCodeFileMeta(window.__lastParty, viewerCodeId);
+    if (!f) return;
+    try {
+      var blob = await PartyAPI.downloadCodeBlob(session, f.id);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = f.displayName || f.filename || 'code.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (err) { PartyUI.toast(err.message, true); }
+  });
+  var commentInput = $('comment-input');
+  commentInput.addEventListener('input', function () { autoResize(commentInput); });
+  async function sendComment() {
+    var text = commentInput.value.trim();
+    if (!text || !viewerCodeId) return;
+    var btn = $('comment-send-btn');
+    btn.disabled = true;
+    try {
+      await PartyAPI.addComment(session, viewerCodeId, text);
+      commentInput.value = '';
+      autoResize(commentInput);
+      lastCommentSig = ''; // force comment repaint after refresh
+      await refresh();
+    } catch (err) {
+      PartyUI.toast(err.message, true);
+    } finally { btn.disabled = false; commentInput.focus(); }
+  }
+  $('comment-send-btn').addEventListener('click', sendComment);
+  commentInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendComment(); }
+  });
+
+  // ---- Preview / download / copy / open-code (delegation) ----
+  function findShare(id) {
+    var party = window.__lastParty;
+    return party ? (party.shares.find(function (s) { return s.id === id; }) || null) : null;
+  }
+  async function downloadShare(share) {
+    try {
+      var blob = await PartyAPI.downloadBlob(session, share.id, false);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = share.filename || 'download';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (err) { PartyUI.toast(err.message, true); }
+  }
+  async function openPreview(share) {
+    previewShare = share;
+    $('preview-name').textContent = share.filename || '';
+    var img = $('preview-img');
+    var note = $('preview-note');
+    if (share.type === 'image') {
+      note.textContent = PartyUI.formatSize(share.size) + ' · ' + share.senderName;
+      img.style.display = 'block';
+      if (blobUrls[share.id]) img.src = blobUrls[share.id];
+      else {
+        img.removeAttribute('src');
+        try {
+          var blob = await PartyAPI.downloadBlob(session, share.id, true);
+          blobUrls[share.id] = URL.createObjectURL(blob);
+          img.src = blobUrls[share.id];
+        } catch (err) { PartyUI.toast(err.message, true); }
+      }
+    } else {
+      img.style.display = 'none';
+      img.removeAttribute('src');
+      note.textContent = 'এই ফাইলের সরাসরি প্রিভিউ নেই। ডাউনলোড করে খুলুন। (' +
+        PartyUI.formatSize(share.size) + ' · ' + share.senderName + ')';
+    }
+    $('preview-modal').className = 'modal on';
+  }
+  function closePreview() {
+    $('preview-modal').className = 'modal';
+    previewShare = null;
+  }
+  document.addEventListener('click', function (e) {
+    var codeBtn = e.target.closest('[data-open-code]');
+    if (codeBtn) { openCodeViewer(codeBtn.getAttribute('data-open-code')); return; }
+    var t = e.target.closest('[data-download],[data-preview],[data-copy]');
+    if (!t) return;
+    var share = findShare(t.getAttribute('data-download') ||
+      t.getAttribute('data-preview') || t.getAttribute('data-copy'));
+    if (!share) return;
+    if (t.hasAttribute('data-download')) downloadShare(share);
+    else if (t.hasAttribute('data-preview')) openPreview(share);
+    else if (t.hasAttribute('data-copy')) PartyUI.copyText(share.text || '', 'লেখা কপি হয়েছে!');
+  });
+  $('preview-close-btn').addEventListener('click', closePreview);
+  $('preview-modal').addEventListener('click', function (e) { if (e.target === this) closePreview(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    closePreview(); closeCodeDialog(); closeCodeViewer();
+  });
+  $('preview-download-btn').addEventListener('click', function () {
+    if (previewShare) downloadShare(previewShare);
+  });
+
+  // ---- Leave / End ----
+  function cleanupAndGoHome(message) {
+    stopped = true;
+    clearInterval(pollTimer);
+    PartyAPI.clearSession();
+    PartyUI.toast(message);
+    setTimeout(function () { location.href = '/'; }, 600);
+  }
+  $('leave-btn').addEventListener('click', async function () {
+    if (!confirm('পার্টি ছেড়ে যাবেন? কোড থাকলে আবার জয়েন করতে পারবেন (আসন খালি থাকলে)।')) return;
+    try { await PartyAPI.leave(session); cleanupAndGoHome('পার্টি ছেড়ে এসেছেন।'); }
+    catch (err) { PartyUI.toast(err.message, true); }
+  });
+  $('end-btn').addEventListener('click', async function () {
+    if (!confirm('পার্টি শেষ করবেন? সব সদস্য, শেয়ার করা ফাইল ও কোড মুছে যাবে।')) return;
+    try { await PartyAPI.end(session); cleanupAndGoHome('পার্টি শেষ হয়েছে।'); }
+    catch (err) { PartyUI.toast(err.message, true); }
+  });
+})();

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PartyShare — অ্যাডমিন প্যানেল</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .admin-wrap { max-width: 980px; margin: 0 auto; padding: 20px 14px 48px; }
+  .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
+  .admin-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; text-align: center; }
+  .admin-stat b { display: block; font-size: 1.7rem; color: var(--accent); }
+  .table-scroll { overflow-x: auto; }
+  table.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.admin-table th, table.admin-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+  table.admin-table th { color: var(--muted); font-size: 12px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--border); margin-right: 5px; }
+  .dot.on { background: var(--success); }
+  .party-block { margin-bottom: 16px; }
+  .party-block h3 { margin: 0 0 4px; }
+  .party-block h3 .code { color: var(--accent); letter-spacing: .12em; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">
+    <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+    PartyShare অ্যাডমিন
+  </div>
+  <div class="spacer"></div>
+  <a class="btn" href="/">হোম</a>
+</header>
+
+<main class="admin-wrap">
+  <section class="card" id="login-card">
+    <h2>অ্যাডমিন পাসওয়ার্ড দিন</h2>
+    <p class="muted">শুধু মালিকের জন্য। পাসওয়ার্ড কোথাও সেভ হয় না — পেজ বন্ধ করলেই মুছে যায়। কে কে কানেক্ট করেছে, কোন পার্টিতে কারা আছে, সব এখানে দেখা যাবে।</p>
+    <form id="admin-form" novalidate>
+      <label for="admin-password">পাসওয়ার্ড</label>
+      <input id="admin-password" type="password" autocomplete="current-password" required>
+      <button class="btn btn-primary btn-block" type="submit" style="margin-top:12px">প্যানেল খুলুন</button>
+      <div class="error-box" id="admin-error" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="panel" hidden>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px">
+      <h2 style="margin:0">কে কে কানেক্ট করেছে</h2>
+      <span class="muted" id="generated-at"></span>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn btn-primary" id="refresh-btn" type="button">↻ রিফ্রেশ</button>
+    </div>
+    <div class="admin-stats" id="stats"></div>
+    <div id="parties"></div>
+    <section class="card">
+      <h2>সাম্প্রতিক কার্যকলাপ</h2>
+      <div class="table-scroll">
+        <table class="admin-table">
+          <thead><tr><th>সময়</th><th>পার্টি</th><th>কে</th><th>কী</th></tr></thead>
+          <tbody id="activity-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script src="/js/admin.js"></script>
+</body>
+</html>

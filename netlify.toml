@@ -1,0 +1,10 @@
+# PartyShare Core — Netlify
+# Frontend is static in public/, API is a Netlify Function (in-memory store).
+# The function declares config.path = '/api/*' in netlify/functions/api.mjs,
+# so it is served directly at /api/* — do NOT add a [[redirects]] block for
+# /api/* here: a forced redirect to /.netlify/functions/api/:splat conflicts
+# with config.path (the function is only available at its custom path).
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+  # No build command: leave it blank in the Netlify UI.
