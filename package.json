@@ -1,1 +1,13 @@
-{"description":"PartyShare Core: 6-digit party code, max 6 members, live text/image/file/code sharing with per-code-file comments. Zero dependencies.","engines":{"node":">=18"},"name":"partyshare-core","private":true,"scripts":{"start":"node server.js","test":"node test-agents.js"},"version":"1.0.0"}
+{
+  "description": "PartyShare Core: 6-digit party code, max 50 members, 48h parties, folders, 500MB aggregate quota, live text/image/file/code sharing with comments, CV ATS checker. Zero dependencies.",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "partyshare-core",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-agents.js && node test-upgrade.js"
+  },
+  "version": "1.0.0"
+}

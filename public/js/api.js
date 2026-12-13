@@ -87,7 +87,7 @@
     message: function (s, text) {
       return request('POST', '/api/party/message', { code: s.code, text: text }, s.token);
     },
-    uploadFile: async function (s, file) {
+    uploadFile: async function (s, file, folderId) {
       var cfg = await getConfig();
       var limit = cfg && cfg.maxUploadBytes;
       if (limit && file.size > limit) {
@@ -96,7 +96,7 @@
       }
       var dataBase64 = await fileToBase64(file);
       return request('POST', '/api/party/upload', {
-        code: s.code, filename: file.name,
+        code: s.code, filename: file.name, folderId: folderId || null,
         mime: file.type || 'application/octet-stream', dataBase64: dataBase64,
       }, s.token);
     },
@@ -115,10 +115,26 @@
       }
       return res.blob();
     },
-    createCode: function (s, filename, language, content) {
+    createCode: function (s, filename, language, content, folderId) {
       return request('POST', '/api/party/code', {
         code: s.code, filename: filename, language: language, content: content,
+        folderId: folderId || null,
       }, s.token);
+    },
+    createFolder: function (s, name) {
+      return request('POST', '/api/party/folder', { code: s.code, name: name }, s.token);
+    },
+    renameFolder: function (s, folderId, name) {
+      return request('POST', '/api/party/folder/rename',
+        { code: s.code, folderId: folderId, name: name }, s.token);
+    },
+    deleteFolder: function (s, folderId) {
+      return request('POST', '/api/party/folder/delete',
+        { code: s.code, folderId: folderId }, s.token);
+    },
+    moveItem: function (s, kind, itemId, folderId) {
+      return request('POST', '/api/party/move',
+        { code: s.code, kind: kind, itemId: itemId, folderId: folderId || null }, s.token);
     },
     listCode: function (s) {
       return request('GET', '/api/party/code/list?code=' + encodeURIComponent(s.code),

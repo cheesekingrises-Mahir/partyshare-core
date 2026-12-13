@@ -1,23 +1,28 @@
 # PartyShare Core
 
 একটাই ফিচার, ঠিকমতো করা: হোস্ট নাম+ইমেইল দিয়ে পার্টি খুললে **৬-সংখ্যার কোড** পায়,
-আরও **৫ জন** সেই কোড+নাম দিয়ে ফ্রিতে জয়েন করে (মোট **৬ জন**), সবাই **লেখা, ছবি, ফাইল ও কোড ফাইল**
-লাইভ শেয়ার করে — সবার স্ক্রিনে প্রেরকের নাম ও সময়সহ। কোড ফাইলে **কমেন্ট/ডিবাগ** থ্রেডও আছে।
-৭ম জনকে স্পষ্ট বাংলা বার্তা দিয়ে আটকানো হয়।
+আরও **৪৯ জন** সেই কোড+নাম দিয়ে জয়েন করে (মোট **৫০ জন**), সবাই **লেখা, ছবি, ফাইল ও কোড ফাইল**
+**ফোল্ডারে সাজিয়ে** লাইভ শেয়ার করে — সবার স্ক্রিনে প্রেরকের নাম ও সময়সহ। কোড ফাইলে **কমেন্ট/ডিবাগ** থ্রেডও আছে।
+পার্টি **৪৮ ঘণ্টা** থাকে: আজ রাতে সেভ করে কাল সকালে একই কোডে সব পাওয়া যায়। মোট **৫০০ MB** জায়গা।
+৫১তম জনকে স্পষ্ট বাংলা বার্তা দিয়ে আটকানো হয়। হোমে **CV ATS Checker** (ব্রাউজারেই চলে) + ৩১টি টুল Coming Soon।
 বাংলা সংখ্যায় (০-৯) কোড লিখলেও জয়েন হয়।
 
 One feature only, done properly: host opens a party with name+email and gets a **6-digit code**;
-**5 more people** join free with code+name (**6 total**); everyone shares **text, images, files and
-code files** live to every screen with sender name + time, with a **comment/debug thread per code file**.
-The 7th person is blocked with a clear Bengali message.
+**49 more people** join with code+name (**50 total**); everyone shares **text, images, files and
+code files in folders** live to every screen with sender name + time, with a **comment/debug thread per code file**.
+Parties live **48 hours** (save tonight, reopen tomorrow with the same code) with a **500 MB** aggregate quota.
+The 51st person is blocked with a clear Bengali message. Home also has a working **CV ATS Checker**
+(runs fully in the browser) + 31 Coming Soon tools.
 Join codes typed in Bangla digits (০-৯) are normalized automatically.
 
-- কোনো PDF টুল নেই, পেমেন্ট নেই। / No PDF tools, no payment.
+- পেমেন্ট নেই। PDF টুলগুলো Coming Soon (কার্ডে ক্লিক করা যায় না)। / No payment. PDF tools are Coming Soon (non-interactive cards).
 - ডিজাইন মূল PartyShare অ্যাপের ভাষায়: বেগুনি `#6d28d9` / গোলাপি `#db2777` গ্র্যাডিয়েন্ট,
   আইকন-সমৃদ্ধ কার্ড, চিপস, বাংলা হিরো; পার্টি রুম WhatsApp-এর মতো চ্যাট সেশন।
   Design unified with the original app (purple/pink gradient, icon cards, chips, Bengali hero);
   the party room is a WhatsApp-like chat session (bubbles, composer, members + files/code panels).
-- Zero dependencies, zero CDN. Vanilla HTML/CSS/JS + Node built-ins.
+- Zero dependencies. Vanilla HTML/CSS/JS + Node built-ins. Fonts (Hind Siliguri /
+  Plus Jakarta Sans / JetBrains Mono) load from Google Fonts as a cosmetic
+  enhancement only — every control works with fonts blocked (system fallback).
 
 ## সীমা / Limits (real, per platform)
 
@@ -32,18 +37,23 @@ The UI label is driven by the server's `/api/config`, so it always shows the tru
 | Platform body ceiling | — (own server) | ~6 MB | 4.5 MB |
 | Max file (base64 math) | — | ~4.4 MB | ~3.3 MB |
 | **Configured per-file limit** | **10 MB** | **3 MB** | **3 MB** |
-| Per-party total uploads | 100 MB | 30 MB | 30 MB |
-| Shares per party | 200 | 200 | 200 |
-| Code file size | 200 KB text each, 100 files/party, 200 comments/file | same | same |
-| Party lifetime | 24 h from creation, then auto-deleted (files too) | same | same |
-| Idle guest seat | reclaimed after 30 min without polling (host seat never reclaimed) | same | same |
+| Per-party aggregate quota (files+code+text) | 500 MB | 500 MB | 500 MB |
+| Shares per party | 1000 | 1000 | 1000 |
+| Code file size | 200 KB text each, 500 files/party, 200 comments/file, 100 folders | same | same |
+| Party lifetime | 48 h from creation, then auto-deleted (files too) | same | same |
+| Idle guest seat | kept until expiry (next-day use); reclaim only if GUEST_IDLE_* set | same | same |
 | Party creation | 10 / hour / IP | same | same |
 | Failed joins | 20 / 10 min / IP → wrong codes get 429; **a correct code with a free seat still joins** (shared-NAT friendly) | same | same |
 
-500 MB ফাইল পরে Firebase Storage দিয়ে আসবে। / 500 MB files come later with Firebase Storage.
+**সৎ হিসাব:** ৫০০ MB হলো পার্টির **মোট** জায়গা (অনেক ফাইল মিলিয়ে)। একটা ফাইল এখনো
+per-file সীমায় আটকানো (Vercel/Netlify 3 MB, লোকাল 10 MB) — chunked upload এখনো নেই,
+তাই একক ৫০০ MB ফাইল যাবে না; বড় ফাইল ভাগ করে পাঠাতে হবে। Firestore ফ্রি প্ল্যানে
+মোট 1 GiB storage, তাই কয়েকটা পূর্ণ পার্টিতেই ফ্রি কোটা শেষ হতে পারে।
+**Honest math:** 500 MB is the party **aggregate**. A single file is still per-file capped
+(3 MB serverless / 10 MB local); no chunked upload yet. Firestore free tier is 1 GiB total.
 
 Optional env overrides (see `.env.example`): `MAX_UPLOAD_MB`, `MAX_PARTY_UPLOAD_MB`,
-`MAX_SHARES`, `PARTY_TTL_HOURS`, `GUEST_IDLE_MINUTES`, `CREATE_LIMIT_PER_HOUR`,
+`MAX_MEMBERS`, `MAX_SHARES`, `PARTY_TTL_HOURS`, `GUEST_IDLE_MINUTES`, `CREATE_LIMIT_PER_HOUR`, `MAX_FOLDERS`,
 `MAX_CODE_KB`, `MAX_CODE_FILES`, `MAX_COMMENTS_PER_FILE`.
 On serverless, env can only **lower** the upload caps, never raise them past the platform ceiling.
 
@@ -55,17 +65,18 @@ node server.js
 ```
 
 লোকালে ডেটা ডিস্কে থাকে: `data/db.json` + `data/uploads/` — সার্ভার রিস্টার্ট হলেও পার্টি থাকে
-(তবে ২৪ ঘণ্টার মেয়াদ শেষ হলে পার্টি মুছে যায়)।
+(তবে ৪৮ ঘণ্টার মেয়াদ শেষ হলে পার্টি মুছে যায়)।
 Locally data persists on disk (`data/db.json` + `data/uploads/`), surviving restarts
-(until the 24 h party TTL expires).
+(until the 48 h party TTL expires).
 
-টেস্ট / Test (Host + 5 guests, 7th blocked, downloads, code files + comments incl.
+টেস্ট / Test (Host + guests, downloads, code files + comments incl.
 duplicate names/.html-as-text/oversize, leave/rejoin, restart persistence, host end,
 concurrent joins, plus Deploy/QA regressions: Bangla-digit join, blocked
 extensions, bad MIME/base64, rate-limit behaviour, TTL/idle-reclaim/quotas):
 
 ```bash
-node test-agents.js
+node test-agents.js    # multi-agent E2E + regressions + mocked Firestore
+node test-upgrade.js   # 50 cap, 48h/next-day, quota, folders, ATS, tools count
 ```
 
 
@@ -81,7 +92,11 @@ node test-agents.js
 5. কোড কার্ডে ক্লিক → ভিউয়ার (লাইন নম্বরসহ, কপি/ডাউনলোড বাটন)। উপরের ফাইল ট্যাবে
    ক্লিক করে অন্য কোড ফাইলে যাওয়া যায়। নিচে **কমেন্ট/ডিবাগ** — কমেন্ট সবার স্ক্রিনে
    লাইভ (~২ সেকেন্ড polling) আসে, সাধারণ চ্যাটও চলতে থাকে।
-6. মোবাইলে উপরে **চ্যাট / সদস্য / ফাইল-কোড** ট্যাব; ডেস্কটপে তিন প্যানেল পাশাপাশি
+6. **ফোল্ডার**: ফাইল/কোড প্যানেলের উপরে ফোল্ডার চিপ (সব / ফোল্ডার ছাড়া / নিজের ফোল্ডার)
+   + স্টোরেজ মিটার (ব্যবহৃত/৫০০ MB/বাকি)। ফোল্ডার বেছে রেখে আপলোড করলে ফাইল সেখানেই
+   যাবে; কোড ডায়ালগেও ফোল্ডার বেছে নেওয়া যায়; প্রতিটি ফাইল/কোডের পাশের ড্রপডাউনে
+   অন্য ফোল্ডারে সরানো যায়। ফোল্ডার মুছলে ভিতরের জিনিস মুছে না — ফোল্ডার ছাড়া হয়ে যায়।
+7. মোবাইলে নিচে **চ্যাট / সদস্য / ফাইল-কোড** বটম নেভিগেশন; ডেস্কটপে তিন প্যানেল পাশাপাশি
    (সদস্য | চ্যাট | ফাইল/কোড)। উপরের বারে বড় কোড+কপি, সদস্য সংখ্যা, ছাড়ুন/শেষ করুন।
 
 Manual test: create → join from a second browser → chat, image, file →
@@ -148,7 +163,7 @@ Use Option A or B for a working site.
 
   নতুন `lib/store-firebase.mjs` (বা Supabase) লিখে Netlify/Vercel অ্যাডাপ্টারে
   `createMemoryStore()`-এর জায়গায় সেটি বসালেই হবে; ফ্রন্টএন্ড ও core বদলাতে হবে না।
-  500 MB ফাইল ও ৬ জনের বেশি সদস্য (পেমেন্টসহ) সেই ধাপেই আসবে।
+  (Firestore অ্যাডাপ্টার এখন চালু আছে — নিচের Database অংশ দেখুন।)
 - নিরাপত্তা: `.exe .sh .bat .msi .dll .com .scr .svg .ps1 .html .htm .js .jar .apk`
   ফাইল ব্লক করা। ফাইলের Content-Type এক্সটেনশন allowlist থেকে নির্ধারিত হয় (ক্লায়েন্টের
   MIME বিশ্বাস করা হয় না; CRLF/ভুল MIME → 400, ভুল base64 → 400)। ডাউনলোডে
@@ -166,11 +181,11 @@ Use Option A or B for a working site.
 
 ```
 public/                 static frontend (separate files, no CDN)
-  index.html            home: create / join (?code= invite prefill)
+  index.html            home: create / join, stat cards, CV ATS Checker, 31 Coming Soon tools
   party.html            WhatsApp-like session: members | chat bubbles+composer | files/code tabs
                         (+ code dialog, code viewer with line numbers, comment/debug thread)
   css/style.css
-  js/api.js  js/ui.js  js/home.js  js/party.js
+  js/api.js  js/ui.js  js/home.js  js/party.js  js/ats.js  js/tools.js
 lib/
   core.mjs              shared logic + limits/TTL/quotas (config via createCore options)
   store-memory.mjs      serverless adapter (demo only, see limits above)
@@ -188,20 +203,24 @@ netlify.toml  vercel.json  .env.example  .gitignore
 |---|---|---|---|
 | GET | `/api/config` | anyone | real platform limits (drives UI labels) |
 | POST | `/api/party/create` | host | `{name, email}` → `{code, token, party, config}`; 10/hour/IP |
-| POST | `/api/party/join` | guest | `{code, name}` (Bangla digits ok) → token; 7th = 403 Bengali; failed joins rate-limited, correct code still joins |
+| POST | `/api/party/join` | guest | `{code, name}` (Bangla digits ok) → token; 51st = 403 Bengali; failed joins rate-limited, correct code still joins |
 | GET | `/api/party/state?code=` | member (`x-token` header) | members + shares + code-file metadata/comments (no code body) + `expiresAt` (poll ~2s = heartbeat) |
-| POST | `/api/party/message` | member | `{code, text}`; 200-share party cap |
-| POST | `/api/party/upload` | member | `{code, filename, mime, dataBase64}`; per-file + per-party limits above, blocked extensions / bad MIME / bad base64 → 400 |
+| POST | `/api/party/message` | member | `{code, text}`; 1000-share cap; text bytes count toward 500 MB quota |
+| POST | `/api/party/upload` | member | `{code, filename, mime, dataBase64, folderId?}`; per-file + aggregate quota, blocked extensions / bad MIME / bad base64 → 400 |
 | GET | `/api/party/download?code=&shareId=[&inline=1]` | member | file bytes, nosniff + CSP sandbox; Bangla filename via RFC 5987 |
-| POST | `/api/party/code` | member | `{code, filename, language?, content}` (`language:"auto"`/omitted = detect from extension); empty → 400, >200 KB → 413, binary ext (.exe/.dll/…) → 400, filename sanitized to basename; duplicate names get `name (2).ext` display name, never overwrite; also adds a `type:"code"` chat card |
-| GET | `/api/party/code/list?code=` | member | code-file metadata + comments (no code body) |
+| POST | `/api/party/code` | member | `{code, filename, language?, content, folderId?}` (`language:"auto"`/omitted = detect from extension); empty → 400, >200 KB → 413, binary ext (.exe/.dll/…) → 400, filename sanitized to basename; duplicate names get `name (2).ext` display name, never overwrite; also adds a `type:"code"` chat card |
+| GET | `/api/party/code/list?code=[&folderId=all\|unfiled\|<id>]` | member | code-file metadata + comments (no code body), optional folder filter |
 | GET | `/api/party/code/get?code=&codeId=` | member | one code file incl. `content` + comments |
 | GET | `/api/party/code/download?code=&codeId=` | member | always `text/plain` attachment + nosniff + CSP sandbox (.html/.js code is never rendered/executed) |
 | POST | `/api/party/code/comment` | member | `{code, codeId, text}` (≤2000 chars, 200/file); replicates via state polling |
 | GET | `/api/party/code/comments?code=&codeId=` | member | comment thread for one code file |
 | POST | `/api/party/leave` | guest | frees the seat |
 | POST | `/api/party/end` | host only | deletes party + files |
-| — | expired party (24 h) | — | 404 with Bengali expiry message; party + files cleaned up |
+| POST | `/api/party/folder` | member | `{code, name}` → folder (unique name, max 100) |
+| GET | `/api/party/folder/list?code=` | member | folders with file/code counts |
+| POST | `/api/party/folder/rename` / `/delete` | host or creator | delete keeps contents as unfiled |
+| POST | `/api/party/move` | member | `{code, kind: code\|file, itemId, folderId\|null}` |
+| — | expired party (48 h) | — | 404 with Bengali expiry message; party + files cleaned up |
 
 ## অ্যাডমিন প্যানেল / Admin panel (কে কে কানেক্ট করেছে)
 
@@ -267,8 +286,10 @@ Atlas M0-র 512 MB-এর চেয়ে বেশি।
 - ফ্রি কোটা: দিনে 50k reads / 20k writes। Polling (২ সেকেন্ড) সহ
   ভারী ব্যবহারে writes আগে শেষ হতে পারে — তখন Blaze (pay-as-you-go)
   লাগবে, অথবা polling কমাতে হবে।
-- পার্টি 24 ঘণ্টায় expire হয়; মেয়াদ শেষের document পরের access-এ
-  মুছে যায়।
+- পার্টি 48 ঘণ্টায় expire হয়; মেয়াদ শেষের document পরের access-এ
+  মুছে যায়। কোড ফাইলের content এখন party document-এ নয়, ফাইলের মতোই
+  আলাদা chunk document-এ থাকে (`code-<id>`) — তাই ৫০টা practice code-এও
+  party document ছোট থাকে। পুরনো পার্টির inline code content-ও পড়া যায়।
 
 ## GitHub + Vercel deploy চেকলিস্ট
 

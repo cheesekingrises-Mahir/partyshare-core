@@ -3,7 +3,7 @@
 // Env:  PORT (default 3000), DATA_DIR (default ./data),
 //       MAX_UPLOAD_MB / MAX_PARTY_UPLOAD_MB / PARTY_TTL_HOURS /
 //       GUEST_IDLE_MINUTES / MAX_SHARES / CREATE_LIMIT_PER_HOUR (optional)
-// Local limits: 10 MB per file, 100 MB per party (serverless is 3 MB / 30 MB;
+// Local limits: 10 MB per file, 500 MB aggregate per party (serverless: 3 MB/file,
 // the UI label comes from /api/config, so it always shows the real limit).
 const http = require('node:http');
 const fs = require('node:fs');

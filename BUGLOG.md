@@ -282,3 +282,43 @@ auth, ended party, mobile CSS static checks): 66 PASS / 1 FAIL, then fixed.
   comment, cold-start read-back, 700 KB chunked upload/download
   byte-identical, admin overview, token caching, oversized-state error,
   end-party cleanup.
+
+## 2026-12-13 — Dashboard upgrade: 50 members, 48h, folders, 500MB quota, ATS
+
+- Member cap 6 -> 50 (51st blocked, Bengali message), party TTL 24h -> 48h
+  (parties created under the old rule are extended to 48h from creation),
+  idle seat reclaim OFF by default (next-day join by code keeps working;
+  `GUEST_IDLE_*` can re-enable). Shares cap 200 -> 1000, code files
+  100 -> 500, folders max 100.
+- Storage quota: 500 MB aggregate per party (files + code + text +
+  comments), enforced server-side, shown as a meter in the files panel.
+  Honest limit: per-file cap unchanged (3 MB serverless / 10 MB local);
+  no chunked upload, so a single 500 MB file is NOT possible.
+- Folders/workspace: create/rename/delete (host or creator), assign at
+  upload/code-create, move existing items, All/Unfiled/folder filter with
+  counts, persisted server-side for all members; deleting a folder keeps
+  contents as unfiled. Legacy parties without a folders field load fine.
+- Code content moved out of the party document into the file store
+  (`code-<id>`, chunked in Firestore) so 50 practice codes cannot blow
+  the ~900 KB party-doc cap; legacy inline content still readable;
+  party end/expiry deletes code content too.
+- UI: original soft-dashboard redesign (pastel, squircle icon tiles,
+  skeuomorphic pressable CTAs, stat cards), Hind Siliguri actually loaded
+  (cosmetic only; fallback works offline), prettier bubbles/composer,
+  avatar stack capped at 5 +N, expiry countdown, mobile bottom
+  navigation, bottom-sheet modals, render-signature guard so the 2s poll
+  no longer rebuilds DOM/focus when nothing changed.
+- CV ATS Checker on home: deterministic rule-based score (contact,
+  sections, job-keyword match, achievements, length, formatting),
+  matched/missing keywords, suggestions; paste CV + job or .txt upload;
+  runs fully in the browser, no AI claim. 31 earlier tool ideas listed
+  as non-interactive Coming Soon cards (first 31 of the old 33-tool
+  registry; Image Resize + Watermark Remover omitted).
+- Tests: test-agents updated for new limits (179 passed), new
+  test-upgrade.js (47 passed: 50/51 cap, 48h + next-day + expiry cleanup,
+  quota override, folders CRUD/move/filter/50 codes, legacy party, ATS,
+  tools count). Local server smoke verified. No headless browser in this
+  environment, so no screenshot pass — visual check still owed by eye.
+- Heartbeat write throttle raised to 2 min/member (admin online window
+  3 min) so a 50-member party polling every 2s does not burn Firestore
+  free writes; reads still scale with pollers (50k/day free).

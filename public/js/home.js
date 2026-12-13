@@ -11,11 +11,17 @@
   PartyAPI.getConfig().then(function (cfg) {
     if (!cfg) return;
     document.querySelectorAll('[data-upload-limit]').forEach(function (el) {
-      el.textContent = PartyAPI.formatMB(cfg.maxUploadBytes);
+      el.textContent = PartyUI.bnNum(PartyAPI.formatMB(cfg.maxUploadBytes));
+    });
+    document.querySelectorAll('[data-party-quota]').forEach(function (el) {
+      el.textContent = PartyUI.bnNum(PartyAPI.formatMB(cfg.maxPartyUploadBytes));
+    });
+    document.querySelectorAll('[data-max-members]').forEach(function (el) {
+      el.textContent = PartyUI.bnNum(cfg.maxMembers);
     });
     var hours = Math.round(cfg.partyTtlMs / 3600000);
     document.querySelectorAll('[data-party-ttl]').forEach(function (el) {
-      el.textContent = hours + ' ঘণ্টা';
+      el.textContent = PartyUI.bnNum(hours) + ' ঘণ্টা';
     });
   });
 

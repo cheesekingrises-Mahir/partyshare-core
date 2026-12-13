@@ -2,9 +2,12 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PartyShare — ৬-সংখ্যার কোডে সবাই মিলে শেয়ার করুন</title>
-<meta name="description" content="হোস্ট পার্টি খুলুন, ৬-সংখ্যার কোড শেয়ার করুন, মোট ৬ জন লেখা, ছবি, ফাইল ও কোড লাইভ শেয়ার করুন — কোডে কমেন্ট/ডিবাগসহ।">
+<meta name="description" content="হোস্ট পার্টি খুলুন, ৬-সংখ্যার কোড শেয়ার করুন, মোট ৫০ জন ৪৮ ঘণ্টা ধরে লেখা, ছবি, ফাইল ও কোড ফোল্ডারে সাজিয়ে শেয়ার করুন — মোট ৫০০ MB জায়গা, কোডে কমেন্ট/ডিবাগসহ।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -14,32 +17,49 @@
     PartyShare
   </div>
   <div class="spacer"></div>
-  <span class="muted hide-mobile">ফ্রি: মোট ৬ জন · ফাইল সর্বোচ্চ <span data-upload-limit>…</span> · পার্টি থাকে <span data-party-ttl>২৪ ঘণ্টা</span></span>
+  <nav class="top-nav" aria-label="পেজের অংশ">
+    <a href="#party-start">পার্টি</a>
+    <a href="#ats">CV ATS Checker</a>
+    <a href="#tools">সব টুল</a>
+  </nav>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <h1>একটা <span class="grad">৬-সংখ্যার কোড</span>,<br>পুরো টিম একসাথে শেয়ার করুন</h1>
-    <p>হোস্ট পার্টি খুললে ৬-সংখ্যার কোড পাবেন। আরও ৫ জন সেই কোড দিয়ে ফ্রিতে জয়েন করে লেখা, ছবি, ফাইল আর কোড শেয়ার করতে পারবে — সবার স্ক্রিনে লাইভ, কোড ফাইলে কমেন্ট করে ডিবাগও করা যাবে।</p>
-    <div class="chips">
-      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>৬ জন সম্পূর্ণ ফ্রি</span>
-      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></svg>ফাইল সর্বোচ্চ <span data-upload-limit>…</span></span>
-      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>কোড ফাইল + কমেন্ট/ডিবাগ</span>
-      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>লাইভ আপডেট</span>
+    <h1>একটা <span class="grad">৬-সংখ্যার কোড</span>,<br>পুরো ক্লাস একসাথে শেয়ার করুন</h1>
+    <p>হোস্ট পার্টি খুললে ৬-সংখ্যার কোড পাবেন। আরও ৪৯ জন সেই কোড দিয়ে জয়েন করে লেখা, ছবি, ফাইল আর কোড ফোল্ডারে সাজিয়ে শেয়ার করতে পারবে — আজ রাতে সেভ করে রাখুন, কাল সকালে ভার্সিটির পিসি থেকে একই কোডে সব পেয়ে যাবেন।</p>
+  </section>
+
+  <section class="stat-strip" aria-label="পার্টির সুবিধা">
+    <div class="stat-card">
+      <span class="stat-tile tile-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+      <b><span data-max-members>৫০</span> জন</b><span class="muted">এক পার্টিতে সবাই</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-tile tile-mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+      <b><span data-party-quota>৫০০ MB</span></b><span class="muted">মোট শেয়ারিং জায়গা</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-tile tile-peach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <b><span data-party-ttl>৪৮ ঘণ্টা</span></b><span class="muted">ডাটা সেভ থাকবে</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-tile tile-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+      <b>ফোল্ডার</b><span class="muted">Practice Sheet সাজান</span>
     </div>
   </section>
 
-  <div id="resume-box" hidden style="margin-top:16px;text-align:center">
+  <div id="resume-box" hidden>
     <a class="btn btn-primary" href="/party.html" id="resume-link">চলমান পার্টিতে ফিরুন</a>
   </div>
 
-  <div class="grid2">
-    <section class="card" aria-labelledby="create-title">
+  <div class="grid2" id="party-start">
+    <section class="card action-card" aria-labelledby="create-title">
       <h2 id="create-title">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span class="card-tile tile-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
         নতুন পার্টি খুলুন (হোস্ট)
       </h2>
-      <p class="muted">নাম ও ইমেইল দিন, সাথে সাথে ৬-সংখ্যার কোড পেয়ে যাবেন।</p>
+      <p class="muted">নাম ও ইমেইল দিন, সাথে সাথে ৬-সংখ্যার কোড পেয়ে যাবেন। পার্টি <span data-party-ttl>৪৮ ঘণ্টা</span> থাকবে।</p>
       <form id="create-form" novalidate>
         <label for="create-name">আপনার নাম</label>
         <input id="create-name" name="name" type="text" autocomplete="name" maxlength="40" placeholder="যেমন: রাহিম" required>
@@ -53,9 +73,9 @@
       </form>
     </section>
 
-    <section class="card" aria-labelledby="join-title">
+    <section class="card action-card" aria-labelledby="join-title">
       <h2 id="join-title">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg>
+        <span class="card-tile tile-mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg></span>
         কোড দিয়ে জয়েন করুন
       </h2>
       <p class="muted">হোস্টের দেওয়া ৬-সংখ্যার কোড আর আপনার নাম দিন। বাংলা সংখ্যায় লিখলেও চলবে।</p>
@@ -64,7 +84,7 @@
         <input id="join-code" class="code-input" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required>
         <label for="join-name">আপনার নাম</label>
         <input id="join-name" name="name" type="text" autocomplete="name" maxlength="40" placeholder="যেমন: করিম" required>
-        <button class="btn btn-primary btn-block" id="join-btn" type="submit">
+        <button class="btn btn-mint btn-block" id="join-btn" type="submit">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           জয়েন করুন
         </button>
@@ -80,22 +100,89 @@
     </div>
     <div class="card step">
       <div class="num">২</div>
-      <b>৫ জন জয়েন</b><span class="muted">হোস্টসহ মোট ৬ জন ফ্রি, ৭ম জনকে স্পষ্ট বার্তা</span>
+      <b><span data-max-members>৫০</span> জন জয়েন</b><span class="muted">হোস্টসহ মোট <span data-max-members>৫০</span> জন, একই কোডে</span>
     </div>
     <div class="card step">
       <div class="num">৩</div>
-      <b>লাইভ শেয়ার + কোড ডিবাগ</b><span class="muted">লেখা, ছবি, ফাইল (সর্বোচ্চ <span data-upload-limit>…</span>) আর কোড ফাইলে কমেন্ট — সবার স্ক্রিনে</span>
+      <b>ফোল্ডারে সাজিয়ে শেয়ার</b><span class="muted">কোড/ফাইল ফোল্ডারে রাখুন, কমেন্টে ডিবাগ করুন — <span data-party-ttl>৪৮ ঘণ্টা</span> পর্যন্ত সব থাকবে</span>
     </div>
   </div>
 
-  <div class="note">নোট: পার্টি খোলার পর <span data-party-ttl>২৪ ঘণ্টা</span> পর্যন্ত থাকে, তারপর নিজে থেকে মুছে যায়। বড় ফাইল (500 MB) ও ৬ জনের বেশি সদস্যের পেমেন্ট পরে আসবে।</div>
+  <div class="note">সৎ নোট: এক পার্টিতে মোট <span data-party-quota>৫০০ MB</span> পর্যন্ত শেয়ার করা যাবে, তবে প্রতি ফাইল সর্বোচ্চ <span data-upload-limit>…</span> (সার্ভারের সীমা) — বড় ফাইল ভাগ করে পাঠান। পার্টি খোলার <span data-party-ttl>৪৮ ঘণ্টা</span> পর ডাটা নিজে থেকে মুছে যায়।</div>
+
+  <!-- CV ATS Checker (working, runs fully in the browser) -->
+  <section class="card ats-card" id="ats" aria-labelledby="ats-title">
+    <div class="ats-head">
+      <span class="card-tile tile-pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span>
+      <div>
+        <h2 id="ats-title">CV ATS Checker</h2>
+        <p class="muted">CV আর জব ডেসক্রিপশন বসান — ATS স্কোর, মিলে যাওয়া/বাদ পড়া keyword আর করণীয় পাবেন। সব হিসাব আপনার ব্রাউজারেই হয়, CV কোথাও পাঠানো হয় না।</p>
+      </div>
+      <span class="live-badge">এখনই কাজ করে</span>
+    </div>
+    <div class="ats-grid">
+      <div>
+        <label for="ats-cv">আপনার CV-র লেখা</label>
+        <textarea id="ats-cv" rows="9" placeholder="এখানে CV-র পুরো লেখা পেস্ট করুন…"></textarea>
+        <div class="ats-row">
+          <button class="btn btn-small" id="ats-cv-file-btn" type="button">.txt ফাইল থেকে নিন</button>
+          <input type="file" id="ats-cv-file" accept=".txt,text/plain" hidden>
+          <button class="btn btn-ghost btn-small" id="ats-sample-btn" type="button">নমুনা দিয়ে দেখুন</button>
+        </div>
+      </div>
+      <div>
+        <label for="ats-job">জব ডেসক্রিপশন</label>
+        <textarea id="ats-job" rows="9" placeholder="যে চাকরির জন্য আবেদন করবেন, তার বিবরণ পেস্ট করুন…"></textarea>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" id="ats-check-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      ATS স্কোর দেখুন
+    </button>
+    <div class="error-box" id="ats-error" role="alert"></div>
+
+    <div id="ats-result" hidden>
+      <div class="ats-result-top">
+        <div class="ats-ring-wrap" role="img" aria-label="ATS স্কোর">
+          <svg class="ats-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ats-ring-bg" cx="60" cy="60" r="52"></circle>
+            <circle class="ats-ring-fill" id="ats-ring-fill" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ats-ring-center"><b id="ats-score-num">০</b><span>/ ১০০</span></div>
+        </div>
+        <div class="ats-grade-wrap">
+          <div class="ats-grade" id="ats-grade"></div>
+          <p class="muted">স্কোরটি নিয়ম-ভিত্তিক হিসাব (keyword, সেকশন, যোগাযোগ, অর্জন, ফরম্যাট) — কোনো AI নয়, তাই প্রতিবার একই CV-তে একই স্কোর পাবেন।</p>
+        </div>
+      </div>
+      <div id="ats-checks" class="ats-checks"></div>
+      <h3 class="ats-sub">মিলে যাওয়া keyword</h3>
+      <div id="ats-matched" class="kw-row"></div>
+      <h3 class="ats-sub">বাদ পড়া keyword</h3>
+      <div id="ats-missing" class="kw-row"></div>
+      <h3 class="ats-sub">করণীয়</h3>
+      <ul id="ats-suggestions" class="ats-suggestions"></ul>
+    </div>
+  </section>
+
+  <!-- Coming Soon tools -->
+  <section id="tools" aria-labelledby="tools-title">
+    <div class="tools-head">
+      <h2 id="tools-title">আরও টুল</h2>
+      <span class="muted" id="tools-count"></span>
+    </div>
+    <p class="muted tools-note">নিচের টুলগুলো এখনো তৈরি হয়নি — তাই কার্ডগুলোতে ক্লিক করা যায় না। একে একে চালু হবে।</p>
+    <div class="tools-grid" id="tools-grid"></div>
+  </section>
 </main>
 
-<footer>PartyShare · লেখা / ছবি / ফাইল / কোড শেয়ারিং</footer>
+<footer>PartyShare · লেখা / ছবি / ফাইল / কোড শেয়ারিং · CV ATS Checker</footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/home.js"></script>
+<script src="/js/ats.js"></script>
+<script src="/js/tools.js"></script>
 </body>
 </html>

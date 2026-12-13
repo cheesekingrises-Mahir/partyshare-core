@@ -12,6 +12,7 @@
   var lastShareCount = -1;
   var previewShare = null;
   var viewerCodeId = null; // currently open code file in viewer
+  var folderFilter = 'all'; // 'all' | 'unfiled' | folderId (survives polls)
   var lastCommentSig = '';
   var stopped = false;
   var AVATAR_COLORS = [
@@ -24,12 +25,10 @@
     var h = 0;
     for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     var initial = esc((name || '?').trim().charAt(0) || '?');
-    return '<div class="avatar' + (small ? ' sm' : '') + '" style="background:' +
+    return '<div class="avatar' + (small ? ' sm' : '') + '" aria-hidden="true" style="background:' +
       AVATAR_COLORS[h % AVATAR_COLORS.length] + '">' + initial + '</div>';
   }
-  function bnNum(n) {
-    return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
-  }
+  var bnNum = PartyUI.bnNum;
   function $(id) { return document.getElementById(id); }
 
   $('party-code').textContent = session.code;
@@ -82,7 +81,10 @@
       $('panel-' + n).classList.toggle('active', n === name);
     });
     document.querySelectorAll('.party-tabs button').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-tab') === name);
+      var on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
     if (name === 'chat') scrollFeedBottom(false);
   }
@@ -106,19 +108,38 @@
   }
 
   // ---- Render ----
+  var lastRenderSig = '';
   function render(party) {
+    var sig = JSON.stringify([party.members, party.shares, party.codeFiles,
+      party.folders, party.storage, folderFilter, viewerCodeId,
+      Object.keys(blobUrls).filter(function (k) { return k.indexOf(':') === -1; }),
+      Math.floor(Date.now() / 60000)]);
+    if (sig === lastRenderSig) { window.__lastParty = party; return; }
+    lastRenderSig = sig;
     $('seats').textContent = bnNum(party.memberCount) + '/' + bnNum(party.maxMembers) + ' জন';
     $('members-count').textContent = '(' + bnNum(party.memberCount) + '/' + bnNum(party.maxMembers) + ')';
     $('members-tab-count').textContent = '(' + bnNum(party.memberCount) + ')';
     if (party.maxUploadBytes) applyConfig({ maxUploadBytes: party.maxUploadBytes });
     if (party.expiresAt) {
-      var exp = 'পার্টি থাকবে ' + PartyUI.formatTime(party.expiresAt) + ' পর্যন্ত';
+      var leftMs = Date.parse(party.expiresAt) - Date.now();
+      var leftH = Math.max(0, Math.floor(leftMs / 3600000));
+      var leftM = Math.max(0, Math.floor((leftMs % 3600000) / 60000));
+      var exp = 'আর ' + bnNum(leftH) + ' ঘণ্টা ' + bnNum(leftM) + ' মিনিট · ' +
+        PartyUI.formatTime(party.expiresAt) + ' পর্যন্ত';
       $('party-expiry').textContent = exp;
-      $('party-expiry-2').textContent = exp;
+      $('party-expiry-2').textContent = 'পার্টি থাকবে ' + exp;
     }
-    $('avatar-stack').innerHTML = party.members.map(function (m) {
+    document.querySelectorAll('[data-max-members]').forEach(function (el) {
+      el.textContent = bnNum(party.maxMembers);
+    });
+    var shown = party.members.slice(0, 5);
+    $('avatar-stack').innerHTML = shown.map(function (m) {
       return avatarHtml(m.name, m.id, true);
-    }).join('');
+    }).join('') + (party.members.length > 5
+      ? '<span class="badge badge-you" style="margin-left:4px">+' +
+        bnNum(party.members.length - 5) + '</span>' : '');
+    renderQuota(party);
+    renderFolders(party);
 
     $('members').innerHTML = party.members.map(function (m) {
       return '<div class="member">' + avatarHtml(m.name, m.id, false) +
@@ -134,6 +155,89 @@
     renderCodeFiles(party);
     if (viewerCodeId) renderViewerChrome(party);
     window.__lastParty = party;
+  }
+
+  function renderQuota(party) {
+    var st = party.storage;
+    if (!st) return;
+    var pct = st.quotaBytes ? Math.min(100, (st.usedBytes / st.quotaBytes) * 100) : 0;
+    $('quota-nums').textContent = PartyUI.formatSize(st.usedBytes) + ' / ' +
+      PartyUI.formatSize(st.quotaBytes);
+    $('quota-sub').textContent = 'বাকি আছে ' + PartyUI.formatSize(st.remainingBytes) +
+      ' · ফাইল + কোড + লেখা মিলিয়ে';
+    var fill = $('quota-fill');
+    fill.style.width = pct + '%';
+    fill.className = 'quota-fill' + (pct >= 95 ? ' full' : pct >= 80 ? ' warn' : '');
+    $('quota-bar').setAttribute('aria-valuenow', String(Math.round(pct)));
+    $('composer-quota').textContent = 'বাকি জায়গা ' + PartyUI.formatSize(st.remainingBytes);
+  }
+
+  var FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+  function folderName(party, id) {
+    var f = (party.folders || []).find(function (x) { return x.id === id; });
+    return f ? f.name : '';
+  }
+  function renderFolders(party) {
+    var folders = party.folders || [];
+    if (folderFilter !== 'all' && folderFilter !== 'unfiled' &&
+        !folders.some(function (f) { return f.id === folderFilter; })) {
+      folderFilter = 'all'; // folder was deleted by someone else
+    }
+    var fileShares = party.shares.filter(function (x) {
+      return x.type === 'file' || x.type === 'image';
+    });
+    var unfiledCount = fileShares.filter(function (x) { return !x.folderId; }).length +
+      (party.codeFiles || []).filter(function (x) { return !x.folderId; }).length;
+    var total = fileShares.length + (party.codeFiles || []).length;
+    function chip(value, label, count, actions) {
+      return '<span class="folder-chip' + (folderFilter === value ? ' active' : '') +
+        '"><button type="button" class="folder-chip-main" data-folder-filter="' +
+        esc(value) + '">' + FOLDER_SVG + esc(label) +
+        ' <span class="cnt">' + bnNum(count) + '</span></button>' +
+        (actions || '') + '</span>';
+    }
+    $('folder-chips').innerHTML =
+      chip('all', 'সব', total) + chip('unfiled', 'ফোল্ডার ছাড়া', unfiledCount) +
+      folders.map(function (f) {
+        var mine = f.createdById === session.memberId || session.isHost;
+        var actions = mine
+          ? '<span class="folder-actions">' +
+            '<button type="button" data-folder-rename="' + esc(f.id) +
+            '" aria-label="ফোল্ডারের নাম বদলান">✎</button>' +
+            '<button type="button" data-folder-delete="' + esc(f.id) +
+            '" aria-label="ফোল্ডার মুছুন">✕</button></span>'
+          : '';
+        return chip(f.id, f.name, f.fileCount + f.codeCount, actions);
+      }).join('');
+    var label = folderFilter === 'all' ? '(সব)'
+      : folderFilter === 'unfiled' ? '(ফোল্ডার ছাড়া)'
+      : '(' + folderName(party, folderFilter) + ')';
+    $('files-filter-label').textContent = label;
+    $('code-filter-label').textContent = label;
+    // Code-dialog folder select keeps its value across polls
+    var sel = $('code-folder');
+    var current = sel.value;
+    sel.innerHTML = '<option value="">ফোল্ডার ছাড়া (Unfiled)</option>' +
+      folders.map(function (f) {
+        return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>';
+      }).join('');
+    sel.value = folders.some(function (f) { return f.id === current; }) ? current : '';
+  }
+  function inFolder(item) {
+    if (folderFilter === 'all') return true;
+    if (folderFilter === 'unfiled') return !item.folderId;
+    return item.folderId === folderFilter;
+  }
+  function moveSelect(kind, id, currentFolderId, party) {
+    return '<select class="move-select" data-move-kind="' + kind +
+      '" data-move-id="' + esc(id) + '" aria-label="ফোল্ডারে সরান">' +
+      '<option value="">ফোল্ডার ছাড়া</option>' +
+      (party.folders || []).map(function (f) {
+        return '<option value="' + esc(f.id) + '"' +
+          (f.id === currentFolderId ? ' selected' : '') + '>' + esc(f.name) + '</option>';
+      }).join('') + '</select>';
   }
 
   function renderFeed(party) {
@@ -172,7 +276,7 @@
             esc(s.displayName || s.filename) + '</span>' +
             '<span class="file-sub" style="display:block">' +
             '<span class="badge lang-badge">' + esc(s.language || 'text') + '</span> ' +
-            (cf ? esc(PartyUI.formatSize(cf.size)) + ' · 💬 ' + bnNum(cf.commentCount) + ' কমেন্ট · ' : '') +
+            (cf ? esc(PartyUI.formatSize(cf.size)) + ' · ' + bnNum(cf.commentCount) + ' কমেন্ট · ' : '') +
             'খুলতে ক্লিক করুন</span></span></button>';
         } else {
           inner += '<div class="file-card" style="cursor:default">' +
@@ -211,14 +315,18 @@
   }
 
   function renderFiles(party) {
-    var fileShares = party.shares.filter(function (s) { return s.type === 'file' || s.type === 'image'; });
+    var allFileShares = party.shares.filter(function (s) { return s.type === 'file' || s.type === 'image'; });
+    var fileShares = allFileShares.filter(inFolder);
     var codeCount = (party.codeFiles || []).length;
     $('code-count').textContent = codeCount ? '(' + bnNum(codeCount) + ')' : '';
     $('files-tab-count').textContent =
-      (fileShares.length + codeCount) ? '(' + bnNum(fileShares.length + codeCount) + ')' : '';
+      (allFileShares.length + codeCount) ? '(' + bnNum(allFileShares.length + codeCount) + ')' : '';
     var filesEl = $('files');
     if (!fileShares.length) {
-      filesEl.innerHTML = '<div class="empty">এখনো কোনো ফাইল নেই</div>';
+      filesEl.innerHTML = '<div class="empty">' +
+        (folderFilter === 'all' ? 'এখনো কোনো ফাইল নেই'
+          : 'এই ফোল্ডারে কোনো ফাইল নেই। এই ফোল্ডার বেছে রেখে আপলোড করলে ফাইল এখানেই যাবে।') +
+        '</div>';
       return;
     }
     var groups = {};
@@ -232,30 +340,40 @@
       return '<div class="group-title">' + avatarHtml(groups[key].name, groups[key].id, true) +
         esc(groups[key].name) + ' <span class="muted">(' + bnNum(groups[key].items.length) + ')</span></div>' +
         groups[key].items.map(function (s) {
-          return '<div class="mini-file"><span class="file-name">' + esc(s.filename) +
-            ' <span class="muted">(' + esc(PartyUI.formatSize(s.size)) + ')</span></span>' +
+          return '<div class="mini-file"><span class="file-main"><span class="file-name">' +
+            esc(s.filename) + '</span> <span class="muted">(' +
+            esc(PartyUI.formatSize(s.size)) + ')</span>' +
+            (s.folderId ? ' <span class="folder-tag">' + esc(folderName(party, s.folderId)) + '</span>' : '') +
+            '</span>' + moveSelect('file', s.id, s.folderId, party) +
             '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">ডাউনলোড</button></div>';
         }).join('');
     }).join('');
   }
 
   function renderCodeFiles(party) {
-    var list = party.codeFiles || [];
+    var list = (party.codeFiles || []).filter(inFolder);
     var el = $('code-files');
     if (!list.length) {
-      el.innerHTML = '<div class="empty">এখনো কোনো কোড ফাইল নেই। &lt;/&gt; কোড বাটনে শেয়ার করুন।</div>';
+      el.innerHTML = '<div class="empty">' +
+        (folderFilter === 'all'
+          ? 'এখনো কোনো কোড ফাইল নেই। &lt;/&gt; কোড বাটনে শেয়ার করুন।'
+          : 'এই ফোল্ডারে কোনো কোড নেই। কোড শেয়ারের সময় ফোল্ডার বেছে নিন, বা সব তালিকা থেকে সরান।') +
+        '</div>';
       return;
     }
     el.innerHTML = list.map(function (f) {
-      return '<button type="button" class="code-card' + (f.id === viewerCodeId ? ' active' : '') +
-        '" data-open-code="' + esc(f.id) + '">' +
+      return '<div class="code-card' + (f.id === viewerCodeId ? ' active' : '') + '">' +
+        '<button type="button" class="code-card-main" data-open-code="' + esc(f.id) + '">' +
         '<span class="file-icon code">&lt;/&gt;</span>' +
         '<span class="file-main"><span class="file-name" style="font-family:var(--mono)">' +
         esc(f.displayName) + '</span>' +
         '<span class="file-sub" style="display:block">' +
         '<span class="badge lang-badge">' + esc(f.language) + '</span> ' +
         esc(f.senderName) + ' · ' + esc(PartyUI.formatTime(f.createdAt)) +
-        ' · 💬 ' + bnNum(f.commentCount) + '</span></span></button>';
+        ' · ' + bnNum(f.commentCount) + ' কমেন্ট' +
+        (f.folderId ? ' <span class="folder-tag">' + esc(folderName(party, f.folderId)) + '</span>' : '') +
+        '</span></span></button>' +
+        moveSelect('code', f.id, f.folderId, party) + '</div>';
     }).join('');
   }
 
@@ -304,7 +422,7 @@
   }
   $('send-btn').addEventListener('click', sendText);
   input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendText(); }
   });
   document.addEventListener('paste', function (e) {
     var files = e.clipboardData && e.clipboardData.files;
@@ -317,8 +435,12 @@
     for (var i = 0; i < files.length; i++) {
       try {
         PartyUI.toast('আপলোড হচ্ছে: ' + files[i].name);
-        await PartyAPI.uploadFile(session, files[i]);
-        PartyUI.toast('শেয়ার হয়েছে: ' + files[i].name);
+        var targetFolder = (folderFilter !== 'all' && folderFilter !== 'unfiled')
+          ? folderFilter : null;
+        await PartyAPI.uploadFile(session, files[i], targetFolder);
+        PartyUI.toast('শেয়ার হয়েছে: ' + files[i].name +
+          (targetFolder && window.__lastParty
+            ? ' (' + folderName(window.__lastParty, targetFolder) + ' ফোল্ডারে)' : ''));
       } catch (err) {
         PartyUI.toast(err.message, true);
       }
@@ -357,6 +479,9 @@
   };
   function openCodeDialog() {
     PartyUI.showError('code-error', '');
+    if (folderFilter !== 'all' && folderFilter !== 'unfiled') {
+      $('code-folder').value = folderFilter;
+    }
     $('code-dialog').className = 'modal on';
     setTimeout(function () { $('code-filename').focus(); }, 50);
   }
@@ -393,7 +518,8 @@
     var btn = $('code-share-btn');
     btn.disabled = true;
     try {
-      var res = await PartyAPI.createCode(session, filename, language, content);
+      var res = await PartyAPI.createCode(session, filename, language, content,
+        $('code-folder').value || null);
       codeCache[res.codeFile.id] = res.codeFile;
       closeCodeDialog();
       $('code-content').value = '';
@@ -523,7 +649,7 @@
   }
   $('comment-send-btn').addEventListener('click', sendComment);
   commentInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendComment(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendComment(); }
   });
 
   // ---- Preview / download / copy / open-code (delegation) ----
@@ -586,10 +712,95 @@
   $('preview-modal').addEventListener('click', function (e) { if (e.target === this) closePreview(); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    closePreview(); closeCodeDialog(); closeCodeViewer();
+    closePreview(); closeCodeDialog(); closeCodeViewer(); closeFolderDialog();
   });
   $('preview-download-btn').addEventListener('click', function () {
     if (previewShare) downloadShare(previewShare);
+  });
+
+  // ---- Folders: filter, create, rename, delete, move ----
+  var editingFolderId = null;
+  function openFolderDialog(folder) {
+    editingFolderId = folder ? folder.id : null;
+    $('folder-dialog-title').textContent = folder ? 'ফোল্ডারের নাম বদলান' : 'নতুন ফোল্ডার';
+    $('folder-name').value = folder ? folder.name : '';
+    PartyUI.showError('folder-error', '');
+    $('folder-dialog').className = 'modal on';
+    setTimeout(function () { $('folder-name').focus(); }, 50);
+  }
+  function closeFolderDialog() { $('folder-dialog').className = 'modal'; }
+  $('folder-new-btn').addEventListener('click', function () { openFolderDialog(null); });
+  $('folder-dialog-close').addEventListener('click', closeFolderDialog);
+  $('folder-cancel-btn').addEventListener('click', closeFolderDialog);
+  $('folder-dialog').addEventListener('click', function (e) {
+    if (e.target === this) closeFolderDialog();
+  });
+  $('folder-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var name = $('folder-name').value.trim();
+    if (!name) return PartyUI.showError('folder-error', 'ফোল্ডারের নাম লিখুন।');
+    var btn = $('folder-save-btn');
+    btn.disabled = true;
+    try {
+      if (editingFolderId) {
+        await PartyAPI.renameFolder(session, editingFolderId, name);
+        PartyUI.toast('ফোল্ডারের নাম বদলেছে: ' + name);
+      } else {
+        var res = await PartyAPI.createFolder(session, name);
+        folderFilter = res.folder.id;
+        PartyUI.toast('ফোল্ডার তৈরি হয়েছে: ' + name);
+      }
+      closeFolderDialog();
+      lastRenderSig = '';
+      await refresh();
+    } catch (err) {
+      PartyUI.showError('folder-error', err.message);
+    } finally { btn.disabled = false; }
+  });
+  document.addEventListener('click', async function (e) {
+    var filterBtn = e.target.closest('[data-folder-filter]');
+    if (filterBtn) {
+      folderFilter = filterBtn.getAttribute('data-folder-filter');
+      lastRenderSig = '';
+      if (window.__lastParty) render(window.__lastParty);
+      return;
+    }
+    var renameBtn = e.target.closest('[data-folder-rename]');
+    if (renameBtn) {
+      var f = ((window.__lastParty || {}).folders || []).find(function (x) {
+        return x.id === renameBtn.getAttribute('data-folder-rename');
+      });
+      if (f) openFolderDialog(f);
+      return;
+    }
+    var deleteBtn = e.target.closest('[data-folder-delete]');
+    if (deleteBtn) {
+      var fid = deleteBtn.getAttribute('data-folder-delete');
+      var fname = folderName(window.__lastParty || {}, fid);
+      if (!confirm('"' + fname + '" ফোল্ডার মুছবেন? ভিতরের ফাইল/কোড মুছবে না — ফোল্ডার ছাড়া হয়ে যাবে।')) return;
+      try {
+        await PartyAPI.deleteFolder(session, fid);
+        if (folderFilter === fid) folderFilter = 'all';
+        lastRenderSig = '';
+        PartyUI.toast('ফোল্ডার মুছে গেছে: ' + fname);
+        await refresh();
+      } catch (err) { PartyUI.toast(err.message, true); }
+    }
+  });
+  document.addEventListener('change', async function (e) {
+    var sel = e.target.closest('[data-move-kind]');
+    if (!sel) return;
+    try {
+      await PartyAPI.moveItem(session, sel.getAttribute('data-move-kind'),
+        sel.getAttribute('data-move-id'), sel.value || null);
+      lastRenderSig = '';
+      PartyUI.toast(sel.value ? 'ফোল্ডারে সরানো হয়েছে।' : 'ফোল্ডার থেকে বের করা হয়েছে।');
+      await refresh();
+    } catch (err) {
+      PartyUI.toast(err.message, true);
+      lastRenderSig = '';
+      refresh();
+    }
   });
 
   // ---- Leave / End ----

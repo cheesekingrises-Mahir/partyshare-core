@@ -97,9 +97,10 @@ async function main() {
     const partyHtml = await (await fetch(server.base + '/party.html')).text();
     check('Static', 'party file/image inputs allow multiple selection',
       (partyHtml.match(/multiple/g) || []).length >= 2);
-    check('Static', 'home uses old-app design (gradient hero + chips)',
-      home.includes('class="grad"') && home.includes('class="chips"') &&
-      home.includes('কোড ফাইল'));
+    check('Static', 'home dashboard: gradient hero + stat cards + ATS + tools',
+      home.includes('class="grad"') && home.includes('stat-strip') &&
+      home.includes('id="ats"') && home.includes('id="tools-grid"') &&
+      home.includes('Hind+Siliguri'));
     check('Static', 'party is WhatsApp-like (composer CODE button, mobile tabs, code dialog/viewer/comments)',
       partyHtml.includes('id="code-btn"') && partyHtml.includes('party-tabs') &&
       partyHtml.includes('id="code-dialog"') && partyHtml.includes('id="code-viewer"') &&
@@ -111,9 +112,11 @@ async function main() {
       css.includes('overflow-x: hidden'));
     const cfgRes = await fetch(server.base + '/api/config');
     const cfg = await cfgRes.json();
-    check('Config', 'GET /api/config -> local limit 10 MB, TTL 24h, 200 shares',
-      cfgRes.status === 200 && cfg.config.maxUploadBytes === 10 * 1024 * 1024 &&
-      cfg.config.partyTtlMs === 24 * 3600 * 1000 && cfg.config.maxShares === 200,
+    check('Config', 'GET /api/config -> 50 members, 10 MB/file, 500 MB quota, TTL 48h',
+      cfgRes.status === 200 && cfg.config.maxMembers === 50 &&
+      cfg.config.maxUploadBytes === 10 * 1024 * 1024 &&
+      cfg.config.maxPartyUploadBytes === 500 * 1024 * 1024 &&
+      cfg.config.partyTtlMs === 48 * 3600 * 1000 && cfg.config.maxShares === 1000,
       JSON.stringify(cfg));
     check('Config', '/api/config carries code limits (200 KB) + languages',
       cfg.config.maxCodeBytes === 200 * 1024 &&
@@ -156,13 +159,16 @@ async function main() {
     const tokens = new Set([host, ...guests].map((c) => c.token));
     check('All', '6 distinct tokens', tokens.size === 6, `distinct=${tokens.size}`);
 
-    // ---- 7th blocked ----
-    const blocked = await seventh.call('POST', '/api/party/join',
+    // ---- 7th member joins too (cap is 50 now), then leaves ----
+    const seventhJoin = await seventh.call('POST', '/api/party/join',
       { code: host.code, name: 'সপ্তম জন' }, false);
-    check('Guest7', '7th member blocked (403)', blocked.status === 403, `status=${blocked.status}`);
-    check('Guest7', 'blocked message is clear Bengali (full / ৬/৬)',
-      !!(blocked.data && /পূর্ণ/.test(blocked.data.error || '') && /৬\/৬/.test(blocked.data.error || '')),
-      blocked.text);
+    check('Guest7', '7th member joins (cap 50) -> 200', seventhJoin.status === 200,
+      `status=${seventhJoin.status} ${seventhJoin.text}`);
+    seventh.code = host.code;
+    seventh.token = seventhJoin.data && seventhJoin.data.token;
+    const seventhLeave = await seventh.call('POST', '/api/party/leave', { code: host.code });
+    check('Guest7', '7th member leaves again -> 200', seventhLeave.status === 200,
+      `status=${seventhLeave.status}`);
 
     // ---- Everyone shares text ----
     const everyone = [host, ...guests];
@@ -311,8 +317,8 @@ async function main() {
       const party = s.data && s.data.party;
       check(c.label, 'state -> 200', s.status === 200, `status=${s.status}`);
       if (!party) continue;
-      check(c.label, 'member list 6/6 with host marked',
-        party.memberCount === 6 && party.maxMembers === 6 &&
+      check(c.label, 'member list 6/50 with host marked',
+        party.memberCount === 6 && party.maxMembers === 50 &&
         party.members.length === 6 &&
         party.members.filter((m) => m.isHost).length === 1 &&
         party.members[0].name === host.name,
@@ -372,7 +378,7 @@ async function main() {
     const left = await guests[4].call('POST', '/api/party/leave', { code: host.code });
     check('Guest5', 'leave -> 200', left.status === 200, `status=${left.status}`);
     const afterLeave = await host.state();
-    check('Host', 'seats 5/6 after Guest5 leaves',
+    check('Host', 'seats 5 after Guest5 leaves',
       afterLeave.data.party.memberCount === 5,
       `count=${afterLeave.data.party.memberCount}`);
 
@@ -381,7 +387,7 @@ async function main() {
     check('Guest5', 'rejoin into freed seat -> 200', rejoined.status === 200, `status=${rejoined.status}`);
     guests[4].token = rejoined.data && rejoined.data.token;
     const afterRejoin = await host.state();
-    check('Host', 'seats back to 6/6 after rejoin',
+    check('Host', 'seats back to 6 after rejoin',
       afterRejoin.data.party.memberCount === 6,
       `count=${afterRejoin.data.party.memberCount}`);
 
@@ -428,7 +434,7 @@ async function main() {
     });
     check('Host', 'comment after party end -> 404', commentAfterEnd.status === 404,
       `status=${commentAfterEnd.status}`);
-    // ---- Concurrent joins: exactly 5 of 8 racers get seats ----
+    // ---- Concurrent joins: all 8 racers get seats (cap 50) ----
     const host2 = makeClient(server.base, 'Host2');
     const created2 = await host2.call('POST', '/api/party/create',
       { name: 'হোস্ট দুই', email: 'host2@example.com' }, false);
@@ -438,12 +444,12 @@ async function main() {
       r.call('POST', '/api/party/join', { code: host2.code, name: `রেসার ${i + 1}` }, false)));
     const joinedCount = results.filter((r) => r.status === 200).length;
     const blockedCount = results.filter((r) => r.status === 403).length;
-    check('Race', '8 concurrent joins -> exactly 5 seated, 3 blocked',
-      joinedCount === 5 && blockedCount === 3,
+    check('Race', '8 concurrent joins -> all 8 seated, none blocked',
+      joinedCount === 8 && blockedCount === 0,
       `joined=${joinedCount} blocked=${blockedCount}`);
     const raceState = await host2.state();
-    check('Race', 'party holds exactly 6 members after race',
-      raceState.data.party.memberCount === 6,
+    check('Race', 'party holds exactly 9 members after race',
+      raceState.data.party.memberCount === 9,
       `count=${raceState.data.party.memberCount}`);
     await host2.call('POST', '/api/party/end', { code: host2.code });
 
@@ -454,10 +460,10 @@ async function main() {
       { name: 'রিগ্রেশন হোস্ট', email: 'reg@example.com' }, false);
     reg.code = regCreated.data.code; reg.token = regCreated.data.token;
     reg.memberId = regCreated.data.memberId;
-    check('Reg', 'create response carries config + expiresAt ~24h',
+    check('Reg', 'create response carries config + expiresAt ~48h',
       regCreated.status === 201 &&
       regCreated.data.config.maxUploadBytes === 10 * 1024 * 1024 &&
-      Math.abs(Date.parse(regCreated.data.party.expiresAt) - Date.now() - 24 * 3600 * 1000) < 60000,
+      Math.abs(Date.parse(regCreated.data.party.expiresAt) - Date.now() - 48 * 3600 * 1000) < 60000,
       regCreated.text);
 
     // L3: Bangla-digit join code
@@ -661,7 +667,7 @@ async function main() {
       const overQuota = await up(12);
       check('Unit', 'party total-upload quota enforced (413 Bengali)',
         first.status === 201 && overQuota.status === 413 &&
-        /মোট ফাইলের সীমা/.test(overQuota.data.error || ''),
+        /মোট স্টোরেজ সীমা/.test(overQuota.data.error || ''),
         `${first.status},${overQuota.status}`);
       const cfgOut = await direct(core, 'GET', '/api/config');
       check('Unit', '/api/config reflects configured limits',
@@ -670,12 +676,11 @@ async function main() {
     {
       const core = createCore({
         store: createMemoryStore(), maxUploadBytes: 3 * 1024 * 1024,
-        maxPartyUploadBytes: 30 * 1024 * 1024,
       });
       const cfgOut = await direct(core, 'GET', '/api/config');
-      check('Unit', 'serverless config label is 3 MB / 30 MB party total',
+      check('Unit', 'serverless config label is 3 MB/file, 500 MB party quota',
         cfgOut.data.config.maxUploadLabel === '3 MB' &&
-        cfgOut.data.config.maxPartyUploadBytes === 30 * 1024 * 1024);
+        cfgOut.data.config.maxPartyUploadBytes === 500 * 1024 * 1024);
     }
 
     // Code-file caps: per-snippet bytes, files/party, comments/file

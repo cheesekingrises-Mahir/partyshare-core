@@ -15,9 +15,10 @@ import { selectStore } from '../../lib/store-firestore.mjs';
 
 const core = createCore({
   store: selectStore(process.env, createMemoryStore()),
+  // Per-file cap only: the 500 MB party quota is aggregate (many files),
+  // enforced in core against Firestore-backed storage.
   ...configFromEnv(process.env, {
-    maxUploadBytes: SERVERLESS_MAX_UPLOAD_BYTES, // 3 MB
-    maxPartyUploadBytes: 30 * 1024 * 1024,
+    maxUploadBytes: SERVERLESS_MAX_UPLOAD_BYTES, // 3 MB per file
   }),
 });
 

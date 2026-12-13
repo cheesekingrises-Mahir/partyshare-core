@@ -12,11 +12,18 @@
       });
     } catch (e) { return iso || ''; }
   }
+  function bnNum(n) {
+    return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
+  }
   function formatSize(bytes) {
     if (bytes == null) return '';
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    if (bytes < 1024) return bnNum(bytes) + ' B';
+    if (bytes < 1024 * 1024) return bnNum((bytes / 1024).toFixed(1)) + ' KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      var mb = bytes / (1024 * 1024);
+      return bnNum(mb >= 100 ? Math.round(mb) : mb.toFixed(1)) + ' MB';
+    }
+    return bnNum((bytes / (1024 * 1024 * 1024)).toFixed(2)) + ' GB';
   }
   var toastTimer = null;
   function toast(message, isError) {
@@ -52,7 +59,7 @@
   }
 
   window.PartyUI = {
-    esc: esc, formatTime: formatTime, formatSize: formatSize,
+    esc: esc, bnNum: bnNum, formatTime: formatTime, formatSize: formatSize,
     toast: toast, copyText: copyText, showError: showError,
   };
 })();
