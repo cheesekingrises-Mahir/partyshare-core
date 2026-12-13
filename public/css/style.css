@@ -361,7 +361,7 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 22px
 /* ---------- Mobile: tabs switch panels, chat fills screen ---------- */
 @media (max-width: 860px) {
   .hide-mobile { display: none !important; }
-  .avatar-stack { display: none; } /* member count lives in the সদস্য tab */
+  .avatar-stack { display: none; } /* member count lives in the Members tab */
   /* Top bar must stay one row at ~320-360px: layout height assumes the
      62px header, so a wrapped second row would push the composer
      below the fold (QA 2026-12-13). */
@@ -1134,4 +1134,70 @@ textarea.code-textarea:focus { background: #0f172a; color: #e2e8f0; box-shadow: 
     transform: none !important;
   }
   .skeleton { color: #e2e8f0 !important; background: #172033; }
+}
+
+/* =====================================================================
+   English-first copy + text motion (2026-12-13 user feedback).
+   Main UI text is English; one small Bangla hint stays in the hero.
+   Bangla font remains as fallback for user messages/names.
+   ===================================================================== */
+body {
+  font-family: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali",
+    system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  letter-spacing: -.005em;
+}
+h1, h2, h3, .logo-word, .btn, label { font-family: "Plus Jakarta Sans",
+  "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif; }
+.bn-hint {
+  margin: -.35rem auto .9rem; font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  font-size: .95rem; font-weight: 600; color: var(--accent-2);
+  animation: ps-rise .7s var(--ease-spring) .18s both;
+}
+.hero-copy { animation: ps-rise .7s var(--ease-spring) .28s both; }
+
+/* Hero headline: line-by-line reveal + gradient sheen */
+.hero-title .hero-line {
+  display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em;
+  animation: ps-line-reveal .85s cubic-bezier(.22,1,.36,1) both;
+}
+.hero-title .hero-line:nth-child(2) { animation-delay: .14s; }
+@keyframes ps-line-reveal {
+  from { opacity: 0; transform: translateY(55%); clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; transform: translateY(0); clip-path: inset(0 0 -10% 0); }
+}
+.hero h1 .grad {
+  background: linear-gradient(100deg, #4338ca, #2563eb 35%, #0d9488 65%, #4338ca);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ps-grad-sheen 5s ease-in-out infinite;
+}
+@keyframes ps-grad-sheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Scroll reveal: only armed by JS (html.js-motion); visible otherwise */
+html.js-motion [data-reveal] {
+  transition: opacity .65s ease var(--reveal-delay, 0ms),
+    transform .65s cubic-bezier(.22,1,.36,1) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+html.js-motion [data-reveal].reveal-pending {
+  opacity: 0; transform: translateY(22px);
+}
+html.js-motion [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
+/* Headings inside revealed cards get a soft underline sweep */
+html.js-motion [data-reveal] h2, html.js-motion h2[data-reveal] { position: relative; }
+.stat-card b [data-count] { font-variant-numeric: tabular-nums; }
+
+/* Party room: gentle heading entrance, logo already animated */
+.panel-head h3 { animation: ps-rise .5s var(--ease-spring) both; }
+.party-layout .panel:nth-child(2) .panel-head h3 { animation-delay: .1s; }
+.party-layout .panel:nth-child(3) .panel-head h3 { animation-delay: .2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bn-hint, .hero-copy, .hero-title .hero-line, .hero h1 .grad,
+  .panel-head h3 { animation: none !important; }
+  html.js-motion [data-reveal] { transition: none !important; }
+  html.js-motion [data-reveal].reveal-pending { opacity: 1; transform: none; }
 }

@@ -47,8 +47,8 @@ async function main() {
     check('50 cap: host + 49 guests all join', joined === 49, `joined=${joined}`);
     const fiftyFirst = await direct(core, 'POST', '/api/party/join',
       { code, name: 'Guest51' });
-    check('50 cap: 51st blocked 403 Bengali full message',
-      fiftyFirst.status === 403 && /পূর্ণ/.test(fiftyFirst.data.error) &&
+    check('50 cap: 51st blocked 403 English full message',
+      fiftyFirst.status === 403 && /party is full/i.test(fiftyFirst.data.error) &&
       /50\/50/.test(fiftyFirst.data.error), fiftyFirst.body);
     const st = await state(core, code, host.data.token);
     check('50 cap: state memberCount=50 maxMembers=50',
@@ -95,7 +95,7 @@ async function main() {
     await store.saveParty(party2);
     const late = await direct(core, 'POST', '/api/party/join', { code, name: 'Late' });
     check('48h: join after expiry -> 404 expired message',
-      late.status === 404 && /মেয়াদ শেষ/.test(late.data.error), late.body);
+      late.status === 404 && /expired/i.test(late.data.error), late.body);
     check('48h: expired party + code content cleaned from store',
       (await store.getParty(code)) === null &&
       (await store.getFile('code-' + cf.data.codeFile.id)) === null);
@@ -115,8 +115,8 @@ async function main() {
     }, token);
     check('quota: 60B upload ok', (await up(60)).status === 201);
     const over = await up(50);
-    check('quota: +50B over 100B aggregate -> 413 Bengali',
-      over.status === 413 && /মোট স্টোরেজ সীমা/.test(over.data.error), over.body);
+    check('quota: +50B over 100B aggregate -> 413 English',
+      over.status === 413 && /total storage limit/i.test(over.data.error), over.body);
     const codeOver = await direct(core, 'POST', '/api/party/code',
       { code, filename: 'x.py', content: 'x'.repeat(41) }, token);
     check('quota: code bytes count toward quota -> 413', codeOver.status === 413);

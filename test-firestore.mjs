@@ -170,7 +170,7 @@ export async function runFirestoreTests(check) {
     lastClaims.scope.includes('datastore') &&
     lastClaims.aud === 'https://oauth2.googleapis.com/token');
 
-  // Oversized party state -> clear Bengali error, not a raw API failure
+  // Oversized party state -> clear English error, not a raw API failure
   const huge = {
     code: '123456', createdAt: new Date().toISOString(),
     members: [], shares: [{ id: 'x', type: 'text', text: 'অ'.repeat(600000) }],
@@ -178,8 +178,8 @@ export async function runFirestoreTests(check) {
   };
   let hugeErr = null;
   try { await store.saveParty(huge); } catch (e) { hugeErr = e; }
-  check('Firestore', 'oversized party state rejected with Bengali error',
-    !!hugeErr && /বড়/.test(hugeErr.userMessage || '') && hugeErr.status === 413);
+  check('Firestore', 'oversized party state rejected with English error',
+    !!hugeErr && /too large/i.test(hugeErr.userMessage || '') && hugeErr.status === 413);
 
   // End party removes party doc + file docs
   const end = await direct('POST', '/api/party/end',

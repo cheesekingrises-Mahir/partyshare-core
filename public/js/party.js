@@ -65,13 +65,13 @@
 
   document.querySelectorAll('.js-copy-code').forEach(function (b) {
     b.addEventListener('click', function () {
-      PartyUI.copyText(session.code, 'পার্টি কোড কপি হয়েছে: ' + session.code, b);
+      PartyUI.copyText(session.code, 'Party code copied: ' + session.code, b);
     });
   });
   document.querySelectorAll('.js-copy-invite').forEach(function (b) {
     b.addEventListener('click', function () {
       PartyUI.copyText(location.origin + '/?code=' + encodeURIComponent(session.code),
-        'ইনভাইট লিংক কপি হয়েছে!', b);
+        'Invite link copied!', b);
     });
   });
 
@@ -117,7 +117,7 @@
       Math.floor(Date.now() / 60000)]);
     if (sig === lastRenderSig) { window.__lastParty = party; return; }
     lastRenderSig = sig;
-    $('seats').textContent = bnNum(party.memberCount) + '/' + bnNum(party.maxMembers) + ' জন';
+    $('seats').textContent = bnNum(party.memberCount) + '/' + bnNum(party.maxMembers)  + ' people';
     $('members-count').textContent = '(' + bnNum(party.memberCount) + '/' + bnNum(party.maxMembers) + ')';
     $('members-tab-count').textContent = '(' + bnNum(party.memberCount) + ')';
     if (party.maxUploadBytes) applyConfig({ maxUploadBytes: party.maxUploadBytes });
@@ -125,10 +125,10 @@
       var leftMs = Date.parse(party.expiresAt) - Date.now();
       var leftH = Math.max(0, Math.floor(leftMs / 3600000));
       var leftM = Math.max(0, Math.floor((leftMs % 3600000) / 60000));
-      var exp = 'আর ' + bnNum(leftH) + ' ঘণ্টা ' + bnNum(leftM) + ' মিনিট · ' +
-        PartyUI.formatTime(party.expiresAt) + ' পর্যন্ত';
+      var exp = bnNum(leftH) + 'h ' + bnNum(leftM) + 'm left · until ' +
+        PartyUI.formatTime(party.expiresAt);
       $('party-expiry').textContent = exp;
-      $('party-expiry-2').textContent = 'পার্টি থাকবে ' + exp;
+      $('party-expiry-2').textContent = 'Party open for ' + exp;
     }
     document.querySelectorAll('[data-max-members]').forEach(function (el) {
       el.textContent = bnNum(party.maxMembers);
@@ -145,11 +145,11 @@
     $('members').innerHTML = party.members.map(function (m) {
       return '<div class="member">' + avatarHtml(m.name, m.id, false) +
         '<div style="min-width:0"><div class="nm">' + esc(m.name) +
-        (m.id === session.memberId ? ' <span class="badge badge-you">আপনি</span>' : '') +
-        (m.isHost ? ' <span class="badge badge-host">হোস্ট</span>' : '') +
-        '</div><div class="sub">' + (m.isHost ? 'হোস্ট' : 'সদস্য') +
-        ' · জয়েন ' + esc(PartyUI.formatTime(m.joinedAt)) + '</div></div></div>';
-    }).join('') || '<div class="empty">কেউ নেই</div>';
+        (m.id === session.memberId ? ' <span class="badge badge-you">You</span>' : '') +
+        (m.isHost ? ' <span class="badge badge-host">Host</span>' : '') +
+        '</div><div class="sub">' + (m.isHost ? 'Host' : 'Member') +
+        ' · Joined ' + esc(PartyUI.formatTime(m.joinedAt)) + '</div></div></div>';
+    }).join('') || '<div class="empty">No one here yet</div>';
 
     renderFeed(party);
     renderFiles(party);
@@ -164,13 +164,13 @@
     var pct = st.quotaBytes ? Math.min(100, (st.usedBytes / st.quotaBytes) * 100) : 0;
     $('quota-nums').textContent = PartyUI.formatSize(st.usedBytes) + ' / ' +
       PartyUI.formatSize(st.quotaBytes);
-    $('quota-sub').textContent = 'বাকি আছে ' + PartyUI.formatSize(st.remainingBytes) +
-      ' · ফাইল + কোড + লেখা মিলিয়ে';
+    $('quota-sub').textContent = '' + PartyUI.formatSize(st.remainingBytes) +
+      ' remaining · files + code + messages';
     var fill = $('quota-fill');
     fill.style.width = pct + '%';
     fill.className = 'quota-fill' + (pct >= 95 ? ' full' : pct >= 80 ? ' warn' : '');
     $('quota-bar').setAttribute('aria-valuenow', String(Math.round(pct)));
-    $('composer-quota').textContent = 'বাকি জায়গা ' + PartyUI.formatSize(st.remainingBytes);
+    $('composer-quota').textContent = 'Space left: ' + PartyUI.formatSize(st.remainingBytes);
   }
 
   var FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -200,27 +200,27 @@
         (actions || '') + '</span>';
     }
     $('folder-chips').innerHTML =
-      chip('all', 'সব', total) + chip('unfiled', 'ফোল্ডার ছাড়া', unfiledCount) +
+      chip('all', 'All', total) + chip('unfiled', 'Unfiled', unfiledCount) +
       folders.map(function (f) {
         var mine = f.createdById === session.memberId || session.isHost;
         var actions = mine
           ? '<span class="folder-actions">' +
             '<button type="button" data-folder-rename="' + esc(f.id) +
-            '" aria-label="ফোল্ডারের নাম বদলান">✎</button>' +
+            '" aria-label="Rename folder">✎</button>' +
             '<button type="button" data-folder-delete="' + esc(f.id) +
-            '" aria-label="ফোল্ডার মুছুন">✕</button></span>'
+            '" aria-label="Delete folder">✕</button></span>'
           : '';
         return chip(f.id, f.name, f.fileCount + f.codeCount, actions);
       }).join('');
-    var label = folderFilter === 'all' ? '(সব)'
-      : folderFilter === 'unfiled' ? '(ফোল্ডার ছাড়া)'
+    var label = folderFilter === 'all' ? '(All)'
+      : folderFilter === 'unfiled' ? '(Unfiled)'
       : '(' + folderName(party, folderFilter) + ')';
     $('files-filter-label').textContent = label;
     $('code-filter-label').textContent = label;
     // Code-dialog folder select keeps its value across polls
     var sel = $('code-folder');
     var current = sel.value;
-    sel.innerHTML = '<option value="">ফোল্ডার ছাড়া (Unfiled)</option>' +
+    sel.innerHTML = '<option value="">Unfiled</option>' +
       folders.map(function (f) {
         return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>';
       }).join('');
@@ -233,8 +233,8 @@
   }
   function moveSelect(kind, id, currentFolderId, party) {
     return '<select class="move-select" data-move-kind="' + kind +
-      '" data-move-id="' + esc(id) + '" aria-label="ফোল্ডারে সরান">' +
-      '<option value="">ফোল্ডার ছাড়া</option>' +
+      '" data-move-id="' + esc(id) + '" aria-label="Move to folder">' +
+      '<option value="">Unfiled</option>' +
       (party.folders || []).map(function (f) {
         return '<option value="' + esc(f.id) + '"' +
           (f.id === currentFolderId ? ' selected' : '') + '>' + esc(f.name) + '</option>';
@@ -248,27 +248,27 @@
     if (!party.shares.length) {
       feed.innerHTML = '<div class="empty">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
-        '<div>এখনো কিছু শেয়ার হয়নি। প্রথম মেসেজ, ছবি, ফাইল বা কোড পাঠান!</div></div>';
+        '<div>Nothing shared yet. Send the first message, image, file or code!</div></div>';
     } else {
       feed.innerHTML = party.shares.map(function (s) {
         var own = s.senderId === session.memberId;
-        var meta = '<div class="msg-meta">' + (own ? 'আপনি' : esc(s.senderName)) +
+        var meta = '<div class="msg-meta">' + (own ? 'You' : esc(s.senderName)) +
           ' <span class="msg-time">· ' + esc(PartyUI.formatTime(s.createdAt)) + '</span></div>';
         var inner = meta;
         if (s.type === 'text') {
           inner += '<div class="txt">' + esc(s.text) + '</div>' +
             '<div class="bubble-actions"><button class="btn btn-ghost btn-small" data-copy="' +
-            esc(s.id) + '">কপি</button></div>';
+            esc(s.id) + '">Copy</button></div>';
         } else if (s.type === 'image') {
           var src = blobUrls[s.id] || '';
           inner += (src
             ? '<img class="preview" data-preview="' + esc(s.id) + '" src="' + src + '" alt="' + esc(s.filename) + '">'
-            : '<div class="muted">ছবি লোড হচ্ছে…</div>') +
+            : '<div class="muted">Loading image…</div>') +
             '<div class="file-name">' + esc(s.filename) + ' <span class="muted">(' +
             esc(PartyUI.formatSize(s.size)) + ')</span></div>' +
             '<div class="bubble-actions">' +
-            '<button class="btn btn-small" data-preview="' + esc(s.id) + '">প্রিভিউ</button>' +
-            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">ডাউনলোড</button></div>';
+            '<button class="btn btn-small" data-preview="' + esc(s.id) + '">Preview</button>' +
+            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">Download</button></div>';
         } else if (s.type === 'code') {
           var cf = (party.codeFiles || []).find(function (f) { return f.id === s.codeId; });
           inner += '<button type="button" class="file-card" data-open-code="' + esc(s.codeId) + '">' +
@@ -277,16 +277,16 @@
             esc(s.displayName || s.filename) + '</span>' +
             '<span class="file-sub" style="display:block">' +
             '<span class="badge lang-badge">' + esc(s.language || 'text') + '</span> ' +
-            (cf ? esc(PartyUI.formatSize(cf.size)) + ' · ' + bnNum(cf.commentCount) + ' কমেন্ট · ' : '') +
-            'খুলতে ক্লিক করুন</span></span></button>';
+            (cf ? esc(PartyUI.formatSize(cf.size)) + ' · ' + bnNum(cf.commentCount) + ' comments · ' : '') +
+            'Click to open</span></span></button>';
         } else {
           inner += '<div class="file-card" style="cursor:default">' +
             '<span class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>' +
             '<span class="file-main"><span class="file-name">' + esc(s.filename) + '</span>' +
             '<span class="file-sub" style="display:block">' + esc(PartyUI.formatSize(s.size)) + '</span></span></div>' +
             '<div class="bubble-actions">' +
-            '<button class="btn btn-small" data-preview="' + esc(s.id) + '">প্রিভিউ</button>' +
-            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">ডাউনলোড</button></div>';
+            '<button class="btn btn-small" data-preview="' + esc(s.id) + '">Preview</button>' +
+            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">Download</button></div>';
         }
         return '<div class="msg' + (own ? ' own' : '') + '">' +
           (own ? '' : avatarHtml(s.senderName, s.senderId, true)) +
@@ -329,8 +329,8 @@
     var filesEl = $('files');
     if (!fileShares.length) {
       filesEl.innerHTML = '<div class="empty">' +
-        (folderFilter === 'all' ? 'এখনো কোনো ফাইল নেই'
-          : 'এই ফোল্ডারে কোনো ফাইল নেই। এই ফোল্ডার বেছে রেখে আপলোড করলে ফাইল এখানেই যাবে।') +
+        (folderFilter === 'all' ? 'No files yet'
+          : 'No files in this folder yet. Upload while it is selected and files will land here.') +
         '</div>';
       return;
     }
@@ -350,7 +350,7 @@
             esc(PartyUI.formatSize(s.size)) + ')</span>' +
             (s.folderId ? ' <span class="folder-tag">' + esc(folderName(party, s.folderId)) + '</span>' : '') +
             '</span>' + moveSelect('file', s.id, s.folderId, party) +
-            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">ডাউনলোড</button></div>';
+            '<button class="btn btn-ghost btn-small" data-download="' + esc(s.id) + '">Download</button></div>';
         }).join('');
     }).join('');
   }
@@ -361,8 +361,8 @@
     if (!list.length) {
       el.innerHTML = '<div class="empty">' +
         (folderFilter === 'all'
-          ? 'এখনো কোনো কোড ফাইল নেই। &lt;/&gt; কোড বাটনে শেয়ার করুন।'
-          : 'এই ফোল্ডারে কোনো কোড নেই। কোড শেয়ারের সময় ফোল্ডার বেছে নিন, বা সব তালিকা থেকে সরান।') +
+          ? 'No code files yet. Share one with the &lt;/&gt; Code button.'
+          : 'No code in this folder yet. Choose it when sharing code, or move items from the All view.') +
         '</div>';
       return;
     }
@@ -375,7 +375,7 @@
         '<span class="file-sub" style="display:block">' +
         '<span class="badge lang-badge">' + esc(f.language) + '</span> ' +
         esc(f.senderName) + ' · ' + esc(PartyUI.formatTime(f.createdAt)) +
-        ' · ' + bnNum(f.commentCount) + ' কমেন্ট' +
+        ' · ' + bnNum(f.commentCount) + ' comments' +
         (f.folderId ? ' <span class="folder-tag">' + esc(folderName(party, f.folderId)) + '</span>' : '') +
         '</span></span></button>' +
         moveSelect('code', f.id, f.folderId, party) + '</div>';
@@ -392,11 +392,11 @@
     } catch (err) {
       if (err.status === 401 || err.status === 404) {
         stopped = true;
-        PartyUI.showError('party-error', err.message + ' হোমে ফিরিয়ে নেওয়া হচ্ছে…');
+        PartyUI.showError('party-error', err.message + ' Returning home…');
         PartyAPI.clearSession();
         setTimeout(function () { location.href = '/'; }, 2200);
       } else {
-        PartyUI.showError('party-error', err.message + ' আবার চেষ্টা করা হচ্ছে…');
+        PartyUI.showError('party-error', err.message + ' Retrying…');
       }
     }
   }
@@ -412,7 +412,7 @@
   input.addEventListener('input', function () { autoResize(input); });
   async function sendText() {
     var text = input.value.trim();
-    if (!text) { PartyUI.toast('কিছু লিখুন, তারপর পাঠান।', true); input.focus(); return; }
+    if (!text) { PartyUI.toast('Write something first, then send.', true); input.focus(); return; }
     var btn = $('send-btn');
     PartyUI.setLoading(btn, true);
     try {
@@ -439,13 +439,13 @@
     var files = Array.prototype.slice.call(fileList || []);
     for (var i = 0; i < files.length; i++) {
       try {
-        PartyUI.toast('আপলোড হচ্ছে: ' + files[i].name);
+        PartyUI.toast('Uploading: ' + files[i].name);
         var targetFolder = (folderFilter !== 'all' && folderFilter !== 'unfiled')
           ? folderFilter : null;
         await PartyAPI.uploadFile(session, files[i], targetFolder);
-        PartyUI.toast('শেয়ার হয়েছে: ' + files[i].name +
+        PartyUI.toast('Shared: ' + files[i].name +
           (targetFolder && window.__lastParty
-            ? ' (' + folderName(window.__lastParty, targetFolder) + ' ফোল্ডারে)' : ''));
+            ? ' (' + folderName(window.__lastParty, targetFolder)  + ' folder)' : ''));
       } catch (err) {
         PartyUI.toast(err.message, true);
       }
@@ -500,12 +500,12 @@
     var ext = ($('code-filename').value.split('.').pop() || '').toLowerCase();
     var sel = $('code-language');
     if (sel.value === 'auto' && EXT_LANG[ext]) {
-      $('code-size-note').textContent = 'Auto ভাষা: ' + EXT_LANG[ext];
+      $('code-size-note').textContent = 'Auto language: ' + EXT_LANG[ext];
     }
   });
   $('code-content').addEventListener('input', function () {
     var bytes = new Blob([$('code-content').value]).size;
-    $('code-size-note').textContent = bytes ? 'আকার: ' + PartyUI.formatSize(bytes) : '';
+    $('code-size-note').textContent = bytes ? 'Size: ' + PartyUI.formatSize(bytes) : '';
   });
   $('code-content').addEventListener('keydown', function (e) {
     if (e.key === 'Tab') { // keep Tab inside the code editor
@@ -518,8 +518,8 @@
     var filename = $('code-filename').value.trim();
     var language = $('code-language').value;
     var content = $('code-content').value;
-    if (!filename) return PartyUI.showError('code-error', 'ফাইলের নাম লিখুন (যেমন: main.py)।');
-    if (!content.trim()) return PartyUI.showError('code-error', 'কোড খালি — কিছু কোড লিখুন বা পেস্ট করুন।');
+    if (!filename) return PartyUI.showError('code-error', 'Please enter a file name (e.g. main.py).');
+    if (!content.trim()) return PartyUI.showError('code-error', 'Your code is empty — write or paste some code first.');
     var btn = $('code-share-btn');
     PartyUI.setLoading(btn, true);
     try {
@@ -529,7 +529,7 @@
       closeCodeDialog();
       $('code-content').value = '';
       $('code-size-note').textContent = '';
-      PartyUI.toast('কোড শেয়ার হয়েছে: ' + res.codeFile.displayName);
+      PartyUI.toast('Code shared: ' + res.codeFile.displayName);
       lastShareCount = -1;
       showSide('code');
       await refresh();
@@ -547,7 +547,7 @@
     viewerCodeId = codeId;
     lastCommentSig = '';
     $('code-viewer').className = 'modal on';
-    $('viewer-code').textContent = 'লোড হচ্ছে…';
+    $('viewer-code').textContent = 'Loading…';
     $('viewer-code').classList.add('skeleton');
     $('line-numbers').textContent = '1';
     if (window.__lastParty) renderViewerChrome(window.__lastParty);
@@ -581,7 +581,7 @@
     $('viewer-name').textContent = f.displayName;
     $('viewer-lang').textContent = f.language;
     $('viewer-meta').textContent =
-      f.senderName + ' শেয়ার করেছেন · ' + PartyUI.formatTime(f.createdAt) +
+      'Shared by ' + f.senderName + ' · ' + PartyUI.formatTime(f.createdAt) +
       ' · ' + PartyUI.formatSize(f.size);
     // File tabs: click another file to switch inside the viewer.
     $('viewer-tabs').innerHTML = (party.codeFiles || []).map(function (x) {
@@ -601,7 +601,7 @@
     $('comment-count').textContent = '(' + bnNum(comments.length) + ')';
     var list = $('comment-list');
     if (!comments.length) {
-      list.innerHTML = '<div class="empty">এখনো কমেন্ট নেই — প্রথম ডিবাগ নোট লিখুন।</div>';
+      list.innerHTML = '<div class="empty">No comments yet — leave the first debug note.</div>';
       return;
     }
     list.innerHTML = comments.map(function (c) {
@@ -609,7 +609,7 @@
       return '<div class="comment' + (own ? ' own' : '') + '">' +
         avatarHtml(c.senderName, c.senderId, true) +
         '<div class="comment-body"><div class="comment-meta">' +
-        (own ? 'আপনি' : esc(c.senderName)) + ' · ' + esc(PartyUI.formatTime(c.createdAt)) +
+        (own ? 'You' : esc(c.senderName)) + ' · ' + esc(PartyUI.formatTime(c.createdAt)) +
         '</div>' + esc(c.text) + '</div></div>';
     }).join('');
     list.scrollTop = list.scrollHeight;
@@ -624,7 +624,7 @@
   $('code-viewer').addEventListener('click', function (e) { if (e.target === this) closeCodeViewer(); });
   $('viewer-copy-btn').addEventListener('click', function () {
     var f = codeCache[viewerCodeId];
-    if (f) PartyUI.copyText(f.content, 'কোড কপি হয়েছে: ' + f.displayName, this);
+    if (f) PartyUI.copyText(f.content, 'Code copied: ' + f.displayName, this);
   });
   $('viewer-download-btn').addEventListener('click', async function () {
     var f = codeCache[viewerCodeId] || findCodeFileMeta(window.__lastParty, viewerCodeId);
@@ -695,7 +695,7 @@
     } else {
       img.style.display = 'none';
       img.removeAttribute('src');
-      note.textContent = 'এই ফাইলের সরাসরি প্রিভিউ নেই। ডাউনলোড করে খুলুন। (' +
+      note.textContent = 'No direct preview for this file. Download it to open. (' +
         PartyUI.formatSize(share.size) + ' · ' + share.senderName + ')';
     }
     $('preview-modal').className = 'modal on';
@@ -714,7 +714,7 @@
     if (!share) return;
     if (t.hasAttribute('data-download')) downloadShare(share);
     else if (t.hasAttribute('data-preview')) openPreview(share);
-    else if (t.hasAttribute('data-copy')) PartyUI.copyText(share.text || '', 'লেখা কপি হয়েছে!', t);
+    else if (t.hasAttribute('data-copy')) PartyUI.copyText(share.text || '', 'Message copied!', t);
   });
   $('preview-close-btn').addEventListener('click', closePreview);
   $('preview-modal').addEventListener('click', function (e) { if (e.target === this) closePreview(); });
@@ -730,7 +730,7 @@
   var editingFolderId = null;
   function openFolderDialog(folder) {
     editingFolderId = folder ? folder.id : null;
-    $('folder-dialog-title').textContent = folder ? 'ফোল্ডারের নাম বদলান' : 'নতুন ফোল্ডার';
+    $('folder-dialog-title').textContent = folder ? 'Rename folder' : 'New folder';
     $('folder-name').value = folder ? folder.name : '';
     PartyUI.showError('folder-error', '');
     $('folder-dialog').className = 'modal on';
@@ -746,17 +746,17 @@
   $('folder-form').addEventListener('submit', async function (e) {
     e.preventDefault();
     var name = $('folder-name').value.trim();
-    if (!name) return PartyUI.showError('folder-error', 'ফোল্ডারের নাম লিখুন।');
+    if (!name) return PartyUI.showError('folder-error', 'Please enter a folder name.');
     var btn = $('folder-save-btn');
     PartyUI.setLoading(btn, true);
     try {
       if (editingFolderId) {
         await PartyAPI.renameFolder(session, editingFolderId, name);
-        PartyUI.toast('ফোল্ডারের নাম বদলেছে: ' + name);
+        PartyUI.toast('Folder renamed: ' + name);
       } else {
         var res = await PartyAPI.createFolder(session, name);
         folderFilter = res.folder.id;
-        PartyUI.toast('ফোল্ডার তৈরি হয়েছে: ' + name);
+        PartyUI.toast('Folder created: ' + name);
       }
       closeFolderDialog();
       lastRenderSig = '';
@@ -785,12 +785,12 @@
     if (deleteBtn) {
       var fid = deleteBtn.getAttribute('data-folder-delete');
       var fname = folderName(window.__lastParty || {}, fid);
-      if (!confirm('"' + fname + '" ফোল্ডার মুছবেন? ভিতরের ফাইল/কোড মুছবে না — ফোল্ডার ছাড়া হয়ে যাবে।')) return;
+      if (!confirm('Delete folder "' + fname + '"? Files and code inside will become unfiled, not deleted.')) return;
       try {
         await PartyAPI.deleteFolder(session, fid);
         if (folderFilter === fid) folderFilter = 'all';
         lastRenderSig = '';
-        PartyUI.toast('ফোল্ডার মুছে গেছে: ' + fname);
+        PartyUI.toast('Folder deleted: ' + fname);
         await refresh();
       } catch (err) { PartyUI.toast(err.message, true); }
     }
@@ -802,7 +802,7 @@
       await PartyAPI.moveItem(session, sel.getAttribute('data-move-kind'),
         sel.getAttribute('data-move-id'), sel.value || null);
       lastRenderSig = '';
-      PartyUI.toast(sel.value ? 'ফোল্ডারে সরানো হয়েছে।' : 'ফোল্ডার থেকে বের করা হয়েছে।');
+      PartyUI.toast(sel.value ? 'Moved to folder.' : 'Removed from folder.');
       await refresh();
     } catch (err) {
       PartyUI.toast(err.message, true);
@@ -820,13 +820,13 @@
     setTimeout(function () { location.href = '/'; }, 600);
   }
   $('leave-btn').addEventListener('click', async function () {
-    if (!confirm('পার্টি ছেড়ে যাবেন? কোড থাকলে আবার জয়েন করতে পারবেন (আসন খালি থাকলে)।')) return;
-    try { await PartyAPI.leave(session); cleanupAndGoHome('পার্টি ছেড়ে এসেছেন।'); }
+    if (!confirm('Leave this party? You can rejoin with the code if a seat is free.')) return;
+    try { await PartyAPI.leave(session); cleanupAndGoHome('You left the party.'); }
     catch (err) { PartyUI.toast(err.message, true); }
   });
   $('end-btn').addEventListener('click', async function () {
-    if (!confirm('পার্টি শেষ করবেন? সব সদস্য, শেয়ার করা ফাইল ও কোড মুছে যাবে।')) return;
-    try { await PartyAPI.end(session); cleanupAndGoHome('পার্টি শেষ হয়েছে।'); }
+    if (!confirm('End this party? All members, shared files and code will be deleted.')) return;
+    try { await PartyAPI.end(session); cleanupAndGoHome('Party ended.'); }
     catch (err) { PartyUI.toast(err.message, true); }
   });
 })();

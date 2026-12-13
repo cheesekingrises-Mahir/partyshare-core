@@ -331,3 +331,15 @@ auth, ended party, mobile CSS static checks): 66 PASS / 1 FAIL, then fixed.
 - Reviewer fixes: code textarea dark-on-focus, press-beats-hover,
   shine scoped to primary/mint, nested-target parents don't shift,
   message animation only on genuinely new shares, reduced-motion final.
+
+## 2026-12-13 English-first copy + text motion
+- User feedback: Bangla main copy did not fit the interface. Headings,
+  buttons, labels, nav, party room, folders/code, ATS/tools, admin,
+  toasts and backend error messages are now polished English; English
+  numerals/times in UI. One small Bangla hero hint remains; Bangla-digit
+  party-code input and Bangla user messages/names still work (Hind
+  Siliguri kept as fallback).
+- Text animation: hero line reveal + gradient sheen, IntersectionObserver
+  scroll-reveal (once, staggered) for sections/cards, stat count-up on
+  view. Progressive enhancement: content visible by default, reveal only
+  armed by JS, fully disabled under prefers-reduced-motion.

@@ -46,12 +46,12 @@
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
-      throw new Error('সার্ভারের সাথে যোগাযোগ করা যায়নি। ইন্টারনেট/সার্ভার যাচাই করুন।');
+      throw new Error('Could not reach the server. Please check your connection and try again.');
     }
     var data = null;
     try { data = await res.json(); } catch (e) { /* non-json */ }
     if (!res.ok) {
-      var err = new Error((data && data.error) || ('সমস্যা হয়েছে (' + res.status + ')'));
+      var err = new Error((data && data.error) || ('Something went wrong (' + res.status + ')'));
       err.status = res.status;
       throw err;
     }
@@ -66,7 +66,7 @@
         var result = String(reader.result || '');
         resolve(result.slice(result.indexOf(',') + 1));
       };
-      reader.onerror = function () { reject(new Error('ফাইল পড়া যায়নি।')); };
+      reader.onerror = function () { reject(new Error('Could not read that file.')); };
       reader.readAsDataURL(file);
     });
   }
@@ -91,8 +91,8 @@
       var cfg = await getConfig();
       var limit = cfg && cfg.maxUploadBytes;
       if (limit && file.size > limit) {
-        throw new Error('"' + file.name + '" অনেক বড়। সর্বোচ্চ ' + formatMB(limit) +
-          ' পর্যন্ত শেয়ার করা যাবে।');
+        throw new Error('"' + file.name + '" is too large. The limit is ' + formatMB(limit) +
+          ' per file.');
       }
       var dataBase64 = await fileToBase64(file);
       return request('POST', '/api/party/upload', {
@@ -109,7 +109,7 @@
       if (!res.ok) {
         var data = null;
         try { data = await res.json(); } catch (e) {}
-        var err = new Error((data && data.error) || 'ডাউনলোড করা যায়নি।');
+        var err = new Error((data && data.error) || 'Download failed. Please try again.');
         err.status = res.status;
         throw err;
       }
@@ -153,7 +153,7 @@
       if (!res.ok) {
         var data = null;
         try { data = await res.json(); } catch (e) {}
-        var err = new Error((data && data.error) || 'ডাউনলোড করা যায়নি।');
+        var err = new Error((data && data.error) || 'Download failed. Please try again.');
         err.status = res.status;
         throw err;
       }

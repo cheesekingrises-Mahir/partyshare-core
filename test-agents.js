@@ -101,6 +101,11 @@ async function main() {
       home.includes('class="grad"') && home.includes('stat-strip') &&
       home.includes('id="ats"') && home.includes('id="tools-grid"') &&
       home.includes('Hind+Siliguri'));
+    check('Static', 'English-first UI + small Bangla hint + text motion hooks',
+      home.includes('<html lang="en">') && home.includes('One <span class="grad">6-digit code.</span>') &&
+      home.includes('class="bn-hint"') && home.includes('data-reveal') &&
+      home.includes('data-count') && partyHtml.includes('Party chat') &&
+      partyHtml.includes('Write or paste a message'));
     check('Static', 'party is WhatsApp-like (composer CODE button, mobile tabs, code dialog/viewer/comments)',
       partyHtml.includes('id="code-btn"') && partyHtml.includes('party-tabs') &&
       partyHtml.includes('id="code-dialog"') && partyHtml.includes('id="code-viewer"') &&
@@ -595,7 +600,7 @@ async function main() {
       await sleep(90);
       const st = await directState(core, c.data.code, c.data.token);
       check('Unit', 'expired party state -> 404 with expiry message',
-        st.status === 404 && /মেয়াদ শেষ/.test(st.data.error || ''), JSON.stringify(st.data));
+        st.status === 404 && /expired/i.test(st.data.error || ''), JSON.stringify(st.data));
       check('Unit', 'expired party cleaned from store',
         (await store.getParty(c.data.code)) === null);
       const j = await direct(core, 'POST', '/api/party/join', { code: c.data.code, name: 'G' });
@@ -650,9 +655,9 @@ async function main() {
       const m1 = await direct(core, 'POST', '/api/party/message', { code: c.data.code, text: 'one' }, c.data.token);
       const m2 = await direct(core, 'POST', '/api/party/message', { code: c.data.code, text: 'two' }, c.data.token);
       const m3 = await direct(core, 'POST', '/api/party/message', { code: c.data.code, text: 'three' }, c.data.token);
-      check('Unit', 'share cap: 2 ok then 403 Bengali',
+      check('Unit', 'share cap: 2 ok then 403 English',
         m1.status === 201 && m2.status === 201 && m3.status === 403 &&
-        /সীমা পূর্ণ/.test(m3.data.error || ''), `${m1.status},${m2.status},${m3.status}`);
+        /sharing limit/i.test(m3.data.error || ''), `${m1.status},${m2.status},${m3.status}`);
     }
     {
       const core = createCore({
@@ -667,9 +672,9 @@ async function main() {
       check('Unit', 'per-file limit enforced (413)', tooBig.status === 413, `status=${tooBig.status}`);
       const first = await up(12);
       const overQuota = await up(12);
-      check('Unit', 'party total-upload quota enforced (413 Bengali)',
+      check('Unit', 'party total-upload quota enforced (413 English)',
         first.status === 201 && overQuota.status === 413 &&
-        /মোট স্টোরেজ সীমা/.test(overQuota.data.error || ''),
+        /total storage limit/i.test(overQuota.data.error || ''),
         `${first.status},${overQuota.status}`);
       const cfgOut = await direct(core, 'GET', '/api/config');
       check('Unit', '/api/config reflects configured limits',
@@ -694,8 +699,8 @@ async function main() {
       const c = await direct(core, 'POST', '/api/party/create', { name: 'H', email: 'h@e.com' });
       const tooBig = await direct(core, 'POST', '/api/party/code',
         { code: c.data.code, filename: 'a.py', content: 'x'.repeat(11) }, c.data.token);
-      check('Unit', 'code byte cap enforced (413 Bengali)',
-        tooBig.status === 413 && /কোড অনেক বড়/.test(tooBig.data.error || ''));
+      check('Unit', 'code byte cap enforced (413 English)',
+        tooBig.status === 413 && /code is too large/i.test(tooBig.data.error || ''));
       const ok = await direct(core, 'POST', '/api/party/code',
         { code: c.data.code, filename: 'a.py', content: 'x=1' }, c.data.token);
       const second = await direct(core, 'POST', '/api/party/code',
@@ -723,10 +728,10 @@ async function main() {
         try { data = JSON.parse(out.body); } catch {}
         return { status: out.status, data };
       }
-      // No password configured -> disabled 503 Bengali
+      // No password configured -> disabled 503 English
       const coreOff = createCore({ store: createMemoryStore() });
       const off = await adminCall(coreOff, TEST_ADMIN_PW);
-      check('Admin', 'no ADMIN_PASSWORD set -> 503 disabled (Bengali)',
+      check('Admin', 'no ADMIN_PASSWORD set -> 503 disabled (English)',
         off.status === 503 && /ADMIN_PASSWORD/.test(off.data.error || ''),
         `status=${off.status}`);
       // Configured: host + 2 guests + a share, then overview
@@ -738,8 +743,8 @@ async function main() {
       await direct(core, 'POST', '/api/party/message',
         { code: host.data.code, text: 'admin test message' }, host.data.token);
       const wrong = await adminCall(core, 'wrong-password');
-      check('Admin', 'wrong password -> 401 Bengali',
-        wrong.status === 401 && /ভুল/.test(wrong.data.error || ''), `status=${wrong.status}`);
+      check('Admin', 'wrong password -> 401 English',
+        wrong.status === 401 && /Incorrect/i.test(wrong.data.error || ''), `status=${wrong.status}`);
       const noPw = await adminCall(core, undefined);
       check('Admin', 'missing password header -> 401', noPw.status === 401,
         `status=${noPw.status}`);

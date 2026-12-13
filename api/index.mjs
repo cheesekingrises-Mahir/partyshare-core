@@ -41,7 +41,7 @@ export default async function handler(req, res) {
       // 3 MB file -> ~4 MB base64 JSON; cap just under Vercel's 4.5 MB ceiling.
       if (size > 4.4 * 1024 * 1024) {
         res.writeHead(413, { 'content-type': 'application/json; charset=utf-8' });
-        return res.end(JSON.stringify({ ok: false, error: 'ফাইল অনেক বড়। সর্বোচ্চ 3 MB পর্যন্ত শেয়ার করা যাবে।' }));
+        return res.end(JSON.stringify({ ok: false, error: 'That file is too large. You can share files up to 3 MB.' }));
       }
       chunks.push(chunk);
     }
@@ -51,6 +51,6 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error(err);
     if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ ok: false, error: 'সার্ভারে সমস্যা হয়েছে।' }));
+    res.end(JSON.stringify({ ok: false, error: 'Something went wrong on the server.' }));
   }
 }

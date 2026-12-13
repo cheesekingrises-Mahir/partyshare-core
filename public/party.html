@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>পার্টি রুম — PartyShare</title>
+<title>Party Room — ShareParty</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -12,54 +12,54 @@
 <body>
 <!-- WhatsApp-like top bar: back, big party code + copy, members, leave/end -->
 <header class="topbar party-top">
-  <a class="btn btn-ghost btn-small" href="/" id="back-btn" aria-label="হোমে ফিরুন">
+  <a class="btn btn-ghost btn-small" href="/" id="back-btn" aria-label="Back to home">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-    <span class="hide-mobile">হোম</span>
+    <span class="hide-mobile">Home</span>
   </a>
   <div class="logo logo-compact" aria-hidden="true">
     <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S13.9 16 14.5 19"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.2.2 3.7 1.6 4.1 4"/></svg></span>
     <span class="logo-word hide-mobile">Share<span>Party</span></span>
   </div>
-  <div class="code-pill" title="পার্টি কোড">
-    <span class="code-label hide-mobile">কোড</span>
+  <div class="code-pill" title="Party code">
+    <span class="code-label hide-mobile">Code</span>
     <span class="code-value" id="party-code">------</span>
-    <button class="icon-btn js-copy-code" type="button" aria-label="কোড কপি করুন" title="কোড কপি">
+    <button class="icon-btn js-copy-code" type="button" aria-label="Copy party code" title="Copy code">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
     </button>
   </div>
   <span class="avatar-stack" id="avatar-stack" aria-hidden="true"></span>
-  <span class="seats hide-mobile" id="seats">-/৫০ জন</span>
+  <span class="seats hide-mobile" id="seats">-/50 people</span>
   <span class="muted hide-mobile" id="party-expiry"></span>
   <div class="spacer"></div>
   <button class="btn btn-small hide-mobile js-copy-invite" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
-    ইনভাইট লিংক
+    Invite link
   </button>
   <button class="btn btn-danger btn-small" id="leave-btn" type="button" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
-    ছাড়ুন
+    Leave
   </button>
   <button class="btn btn-danger btn-small" id="end-btn" type="button" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-    শেষ করুন
+    End party
   </button>
 </header>
 
 <div class="wrap" style="width:min(1500px,100% - 2rem)"><div class="error-box" id="party-error" role="alert"></div></div>
 
 <!-- Mobile tabs -->
-<nav class="party-tabs" aria-label="পার্টি প্যানেল">
+<nav class="party-tabs" aria-label="Party panels">
   <button type="button" data-tab="chat" class="active" aria-current="page">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    চ্যাট
+    Chat
   </button>
   <button type="button" data-tab="members">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
-    সদস্য <span id="members-tab-count"></span>
+    Members <span id="members-tab-count"></span>
   </button>
   <button type="button" data-tab="files">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
-    ফাইল/কোড <span id="files-tab-count"></span>
+    Files / Code <span id="files-tab-count"></span>
   </button>
 </nav>
 
@@ -69,16 +69,16 @@
     <div class="panel-head">
       <h3 id="members-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
-        সদস্যরা <span class="muted" id="members-count"></span>
+        Members <span class="muted" id="members-count"></span>
       </h3>
     </div>
     <div class="panel-body">
-      <div id="members"><div class="empty"><div class="spinner" aria-hidden="true"></div>লোড হচ্ছে…</div></div>
+      <div id="members"><div class="empty"><div class="spinner" aria-hidden="true"></div>Loading…</div></div>
       <div class="note" style="margin-top:14px">
-        কোড <b id="invite-code-text">------</b> বা ইনভাইট লিংক পাঠিয়ে আরও বন্ধু ডাকুন (মোট <span data-max-members>৫০</span> জন)।
+        Invite more friends with code <b id="invite-code-text">------</b> or the invite link (up to <span data-max-members>50</span> people total).
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          <button class="btn btn-small js-copy-code" type="button">কোড কপি</button>
-          <button class="btn btn-small js-copy-invite" type="button">ইনভাইট লিংক কপি</button>
+          <button class="btn btn-small js-copy-code" type="button">Copy code</button>
+          <button class="btn btn-small js-copy-invite" type="button">Copy invite link</button>
         </div>
         <div class="muted" id="party-expiry-2" style="margin-top:8px"></div>
       </div>
@@ -90,135 +90,135 @@
     <div class="panel-head">
       <h3 id="feed-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        পার্টি চ্যাট
+        Party chat
       </h3>
-      <span class="muted">লেখা · ছবি · ফাইল · কোড</span>
+      <span class="muted">Messages · Images · Files · Code</span>
     </div>
-    <div class="feed" id="feed"><div class="empty"><div class="spinner" aria-hidden="true"></div>লোড হচ্ছে…</div></div>
+    <div class="feed" id="feed"><div class="empty"><div class="spinner" aria-hidden="true"></div>Loading…</div></div>
     <div class="composer">
-      <button class="icon-btn" id="attach-image-btn" type="button" aria-label="ছবি পাঠান" title="ছবি">
+      <button class="icon-btn" id="attach-image-btn" type="button" aria-label="Send an image" title="Image">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
       </button>
-      <button class="icon-btn" id="attach-file-btn" type="button" aria-label="ফাইল পাঠান" title="ফাইল">
+      <button class="icon-btn" id="attach-file-btn" type="button" aria-label="Send a file" title="File">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
       </button>
-      <button class="icon-btn code-btn" id="code-btn" type="button" aria-label="কোড ফাইল শেয়ার করুন" title="কোড ফাইল শেয়ার">&lt;/&gt;<span class="code-word"> কোড</span></button>
-      <textarea id="message-input" rows="1" maxlength="5000" enterkeyhint="send" placeholder="মেসেজ লিখুন বা পেস্ট করুন…" aria-label="মেসেজ লিখুন"></textarea>
-      <button class="icon-btn send" id="send-btn" type="button" aria-label="পাঠান" title="পাঠান">
+      <button class="icon-btn code-btn" id="code-btn" type="button" aria-label="Share a code file" title="Share code file">&lt;/&gt;<span class="code-word"> Code</span></button>
+      <textarea id="message-input" rows="1" maxlength="5000" enterkeyhint="send" placeholder="Write or paste a message…" aria-label="Write a message"></textarea>
+      <button class="icon-btn send" id="send-btn" type="button" aria-label="Send" title="Send">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
       </button>
       <input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
       <input type="file" id="file-input" multiple hidden>
     </div>
-    <div class="composer-hint">Enter = পাঠান · Shift+Enter = নতুন লাইন · ড্র্যাগ/পেস্ট করলেও শেয়ার হবে · প্রতি ফাইল সর্বোচ্চ <span data-upload-limit>…</span> · <span id="composer-quota"></span></div>
+    <div class="composer-hint">Enter to send · Shift+Enter for a new line · Drag or paste files to share · Max per file <span data-upload-limit>…</span> · <span id="composer-quota"></span></div>
   </section>
 
   <!-- Files / code (right on desktop) -->
   <section class="panel" id="panel-files" aria-labelledby="files-title">
-    <div class="side-tabs" role="tablist" aria-label="ফাইল বা কোড">
+    <div class="side-tabs" role="tablist" aria-label="Files or code">
       <button type="button" data-side="files" class="active">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        ফাইল
+        Files
       </button>
       <button type="button" data-side="code">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
-        কোড ফাইল <span id="code-count"></span>
+        Code files <span id="code-count"></span>
       </button>
     </div>
     <div class="quota-box">
       <div class="quota-head">
-        <span>স্টোরেজ</span>
+        <span>Storage</span>
         <span class="quota-nums" id="quota-nums">…</span>
       </div>
-      <div class="quota-track" role="progressbar" aria-label="পার্টির স্টোরেজ ব্যবহার"
+      <div class="quota-track" role="progressbar" aria-label="Party storage used"
            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quota-bar">
         <div class="quota-fill" id="quota-fill"></div>
       </div>
       <div class="quota-sub" id="quota-sub"></div>
     </div>
     <div class="folder-bar">
-      <div class="folder-chips" id="folder-chips" role="group" aria-label="ফোল্ডার বেছে নিন"></div>
+      <div class="folder-chips" id="folder-chips" role="group" aria-label="Choose a folder"></div>
       <button class="btn btn-small folder-new" id="folder-new-btn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        ফোল্ডার
+        Folder
       </button>
     </div>
     <div class="panel-body">
       <div id="side-files">
-        <h3 id="files-title">ফাইলসমূহ <span class="muted" id="files-filter-label"></span></h3>
-        <div id="files"><div class="empty">এখনো কোনো ফাইল নেই</div></div>
+        <h3 id="files-title">Files <span class="muted" id="files-filter-label"></span></h3>
+        <div id="files"><div class="empty">No files yet</div></div>
       </div>
       <div id="side-code" hidden>
-        <h3>কোড ফাইলসমূহ <span class="muted" id="code-filter-label"></span></h3><p class="muted panel-sub">ক্লিক করলেই খুলবে, কমেন্টে ডিবাগ করা যাবে</p>
-        <div id="code-files"><div class="empty">এখনো কোনো কোড ফাইল নেই। নিচের &lt;/&gt; কোড বাটনে শেয়ার করুন।</div></div>
-        <button class="btn btn-primary btn-block" id="code-btn-2" type="button">&lt;/&gt; নতুন কোড শেয়ার করুন</button>
+        <h3>Code files <span class="muted" id="code-filter-label"></span></h3><p class="muted panel-sub">Click to open, then debug together in comments</p>
+        <div id="code-files"><div class="empty">No code files yet. Share one with the &lt;/&gt; Code button below.</div></div>
+        <button class="btn btn-primary btn-block" id="code-btn-2" type="button">&lt;/&gt; Share new code</button>
       </div>
     </div>
   </section>
 </main>
 
-<div class="drop-overlay" id="drop-overlay"><div class="inner">ছেড়ে দিন — শেয়ার হয়ে যাবে<br><span style="font-size:15px;font-weight:600">সর্বোচ্চ <span data-upload-limit>…</span></span></div></div>
+<div class="drop-overlay" id="drop-overlay"><div class="inner">Drop to share<br><span style="font-size:15px;font-weight:600">Max <span data-upload-limit>…</span></span></div></div>
 
 <!-- Image preview -->
-<div class="modal" id="preview-modal" role="dialog" aria-modal="true" aria-label="প্রিভিউ">
+<div class="modal" id="preview-modal" role="dialog" aria-modal="true" aria-label="Preview">
   <div class="modal-box">
     <div class="modal-head">
       <span class="file-name" id="preview-name"></span>
-      <button class="btn btn-small" id="preview-download-btn" type="button">ডাউনলোড</button>
-      <button class="btn btn-ghost btn-small" id="preview-close-btn" type="button" aria-label="বন্ধ করুন">✕ বন্ধ</button>
+      <button class="btn btn-small" id="preview-download-btn" type="button">Download</button>
+      <button class="btn btn-ghost btn-small" id="preview-close-btn" type="button" aria-label="Close">✕ Close</button>
     </div>
-    <img id="preview-img" alt="শেয়ার করা ছবির প্রিভিউ">
+    <img id="preview-img" alt="Shared image preview">
     <p class="muted" id="preview-note"></p>
   </div>
 </div>
 
 <!-- New code file dialog -->
-<div class="modal" id="code-dialog" role="dialog" aria-modal="true" aria-label="কোড ফাইল শেয়ার করুন">
+<div class="modal" id="code-dialog" role="dialog" aria-modal="true" aria-label="Share a code file">
   <div class="modal-box wide">
     <div class="modal-head">
-      <span class="file-name">&lt;/&gt; কোড ফাইল শেয়ার করুন</span>
-      <button class="btn btn-ghost btn-small" id="code-dialog-close" type="button" aria-label="বন্ধ করুন">✕ বন্ধ</button>
+      <span class="file-name">&lt;/&gt; Share a code file</span>
+      <button class="btn btn-ghost btn-small" id="code-dialog-close" type="button" aria-label="Close">✕ Close</button>
     </div>
     <div class="form-row">
       <div>
-        <label for="code-filename" style="margin-top:0">ফাইলের নাম</label>
+        <label for="code-filename" style="margin-top:0">File name</label>
         <input id="code-filename" type="text" maxlength="120" placeholder="main.py" autocomplete="off" spellcheck="false">
       </div>
       <div>
-        <label for="code-language" style="margin-top:0">ভাষা (Language)</label>
+        <label for="code-language" style="margin-top:0">Language</label>
         <select id="code-language">
-          <option value="auto">Auto — এক্সটেনশন থেকে বুঝবে</option>
+          <option value="auto">Auto — detect from extension</option>
         </select>
       </div>
     </div>
-    <label for="code-folder">ফোল্ডার</label>
-    <select id="code-folder"><option value="">ফোল্ডার ছাড়া (Unfiled)</option></select>
-    <label for="code-content">কোড (সর্বোচ্চ <span data-code-limit>200 KB</span>)</label>
-    <textarea id="code-content" class="code-textarea" spellcheck="false" placeholder="# এখানে কোড লিখুন বা পেস্ট করুন…"></textarea>
+    <label for="code-folder">Folder</label>
+    <select id="code-folder"><option value="">Unfiled</option></select>
+    <label for="code-content">Code (max <span data-code-limit>200 KB</span>)</label>
+    <textarea id="code-content" class="code-textarea" spellcheck="false" placeholder="# Write or paste your code here…"></textarea>
     <div class="muted" id="code-size-note"></div>
     <div class="error-box" id="code-error" role="alert"></div>
     <div class="modal-actions">
-      <button class="btn btn-ghost" id="code-cancel-btn" type="button">বাতিল</button>
+      <button class="btn btn-ghost" id="code-cancel-btn" type="button">Cancel</button>
       <button class="btn btn-primary" id="code-share-btn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-        কোড শেয়ার করুন
+        Share code
       </button>
     </div>
   </div>
 </div>
 
 <!-- Code viewer + comments/debug -->
-<div class="modal" id="code-viewer" role="dialog" aria-modal="true" aria-label="কোড ফাইল">
+<div class="modal" id="code-viewer" role="dialog" aria-modal="true" aria-label="Code file">
   <div class="modal-box wide">
     <div class="modal-head">
       <span class="file-name" id="viewer-name" style="font-family:var(--mono)"></span>
       <span class="badge lang-badge" id="viewer-lang"></span>
-      <button class="btn btn-small" id="viewer-copy-btn" type="button">কপি</button>
-      <button class="btn btn-small" id="viewer-download-btn" type="button">ডাউনলোড</button>
-      <button class="btn btn-ghost btn-small" id="viewer-close-btn" type="button" aria-label="বন্ধ করুন">✕ বন্ধ</button>
+      <button class="btn btn-small" id="viewer-copy-btn" type="button">Copy</button>
+      <button class="btn btn-small" id="viewer-download-btn" type="button">Download</button>
+      <button class="btn btn-ghost btn-small" id="viewer-close-btn" type="button" aria-label="Close">✕ Close</button>
     </div>
     <div class="muted" id="viewer-meta" style="margin-bottom:8px"></div>
-    <div class="viewer-tabs" id="viewer-tabs" aria-label="সব কোড ফাইল"></div>
+    <div class="viewer-tabs" id="viewer-tabs" aria-label="All code files"></div>
     <div class="code-view" id="code-view">
       <div class="line-numbers" id="line-numbers">1</div>
       <pre id="viewer-code"></pre>
@@ -226,12 +226,12 @@
     <section class="comments" aria-labelledby="comments-title">
       <h4 id="comments-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        কমেন্ট / ডিবাগ <span class="muted" id="comment-count"></span>
+        Comments / Debug <span class="muted" id="comment-count"></span>
       </h4>
-      <div class="comment-list" id="comment-list"><div class="empty">এখনো কমেন্ট নেই — প্রথম ডিবাগ নোট লিখুন।</div></div>
+      <div class="comment-list" id="comment-list"><div class="empty">No comments yet — leave the first debug note.</div></div>
       <div class="comment-form">
-        <textarea id="comment-input" rows="1" maxlength="2000" enterkeyhint="send" placeholder="এই কোড নিয়ে কমেন্ট/ডিবাগ লিখুন… (Enter = পাঠান)" aria-label="কমেন্ট লিখুন"></textarea>
-        <button class="icon-btn send" id="comment-send-btn" type="button" aria-label="কমেন্ট পাঠান" title="কমেন্ট পাঠান">
+        <textarea id="comment-input" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Comment or debug this code… (Enter to send)" aria-label="Write a comment"></textarea>
+        <button class="icon-btn send" id="comment-send-btn" type="button" aria-label="Send comment" title="Send comment">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
         </button>
       </div>
@@ -240,19 +240,19 @@
 </div>
 
 <!-- New / rename folder dialog -->
-<div class="modal" id="folder-dialog" role="dialog" aria-modal="true" aria-label="ফোল্ডার">
+<div class="modal" id="folder-dialog" role="dialog" aria-modal="true" aria-label="Folder">
   <div class="modal-box">
     <div class="modal-head">
-      <span class="file-name" id="folder-dialog-title">নতুন ফোল্ডার</span>
-      <button class="btn btn-ghost btn-small" id="folder-dialog-close" type="button" aria-label="বন্ধ করুন">✕ বন্ধ</button>
+      <span class="file-name" id="folder-dialog-title">New folder</span>
+      <button class="btn btn-ghost btn-small" id="folder-dialog-close" type="button" aria-label="Close">✕ Close</button>
     </div>
     <form id="folder-form" novalidate>
-      <label for="folder-name" style="margin-top:0">ফোল্ডারের নাম</label>
-      <input id="folder-name" type="text" maxlength="60" placeholder="যেমন: Practice Sheet / Class Codes" autocomplete="off">
+      <label for="folder-name" style="margin-top:0">Folder name</label>
+      <input id="folder-name" type="text" maxlength="60" placeholder="e.g. Practice Sheet / Class Codes" autocomplete="off">
       <div class="error-box" id="folder-error" role="alert"></div>
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="folder-cancel-btn" type="button">বাতিল</button>
-        <button class="btn btn-primary" id="folder-save-btn" type="submit">সেভ করুন</button>
+        <button class="btn btn-ghost" id="folder-cancel-btn" type="button">Cancel</button>
+        <button class="btn btn-primary" id="folder-save-btn" type="submit">Save</button>
       </div>
     </form>
   </div>

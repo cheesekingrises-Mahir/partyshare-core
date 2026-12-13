@@ -56,7 +56,7 @@ async function main() {
         }
         if (tooBig) {
           res.writeHead(413, { 'content-type': 'application/json; charset=utf-8' });
-          return res.end(JSON.stringify({ ok: false, error: `ফাইল অনেক বড়। সর্বোচ্চ ${formatMB(maxUploadBytes)} পর্যন্ত শেয়ার করা যাবে।` }));
+          return res.end(JSON.stringify({ ok: false, error: `That file is too large. You can share files up to ${formatMB(maxUploadBytes)}.` }));
         }
         const query = Object.fromEntries(url.searchParams.entries());
         const ip = (req.socket && req.socket.remoteAddress) || 'unknown';
@@ -75,7 +75,7 @@ async function main() {
       fs.readFile(filePath, (err, data) => {
         if (err) {
           res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
-          return res.end('<!doctype html><html lang="bn"><meta charset="utf-8"><title>পাওয়া যায়নি</title><body style="font-family:sans-serif;padding:24px"><h1>পেজটি পাওয়া যায়নি</h1><p><a href="/">হোমে ফিরুন</a></p>');
+          return res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><body style="font-family:sans-serif;padding:24px"><h1>Page not found</h1><p><a href="/">Back to home</a></p>');
         }
         res.writeHead(200, {
           'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
@@ -88,7 +88,7 @@ async function main() {
     } catch (err) {
       console.error(err);
       if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: false, error: 'সার্ভারে সমস্যা হয়েছে।' }));
+      res.end(JSON.stringify({ ok: false, error: 'Something went wrong on the server.' }));
     }
   });
 

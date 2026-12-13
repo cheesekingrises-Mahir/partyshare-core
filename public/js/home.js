@@ -4,24 +4,24 @@
   if (existing && existing.code && existing.token) {
     document.getElementById('resume-box').hidden = false;
     document.getElementById('resume-link').textContent =
-      'চলমান পার্টিতে ফিরুন (কোড: ' + existing.code + ')';
+      'Return to your party (code: ' + existing.code + ')';
   }
   // Real upload limit / party lifetime from the server (10 MB local, 3 MB
   // serverless) — labels must never promise more than the platform allows.
   PartyAPI.getConfig().then(function (cfg) {
     if (!cfg) return;
     document.querySelectorAll('[data-upload-limit]').forEach(function (el) {
-      el.textContent = PartyUI.bnNum(PartyAPI.formatMB(cfg.maxUploadBytes));
+      el.textContent = PartyAPI.formatMB(cfg.maxUploadBytes);
     });
     document.querySelectorAll('[data-party-quota]').forEach(function (el) {
-      el.textContent = PartyUI.bnNum(PartyAPI.formatMB(cfg.maxPartyUploadBytes));
+      el.textContent = PartyAPI.formatMB(cfg.maxPartyUploadBytes); el.dataset.countValue = Math.round(cfg.maxPartyUploadBytes / (1024 * 1024)); el.dataset.countSuffix = ' MB';
     });
     document.querySelectorAll('[data-max-members]').forEach(function (el) {
-      el.textContent = PartyUI.bnNum(cfg.maxMembers);
+      el.textContent = cfg.maxMembers; el.dataset.countValue = cfg.maxMembers;
     });
     var hours = Math.round(cfg.partyTtlMs / 3600000);
     document.querySelectorAll('[data-party-ttl]').forEach(function (el) {
-      el.textContent = PartyUI.bnNum(hours) + ' ঘণ্টা';
+      el.textContent = hours + ' hours'; el.dataset.countValue = hours; el.dataset.countSuffix = ' hours';
     });
   });
 
@@ -31,7 +31,7 @@
   if (inviteCode) {
     joinCodeInput.value = inviteCode;
     document.getElementById('join-name').focus();
-    PartyUI.toast('ইনভাইট কোড বসানো হয়েছে — নাম লিখে জয়েন করুন।');
+    PartyUI.toast('Invite code added — add your name and join.');
   }
   joinCodeInput.addEventListener('input', function () {
     // Accept Bangla digits (০-৯) as well as English digits.
@@ -51,9 +51,9 @@
     PartyUI.showError('create-error', '');
     var name = document.getElementById('create-name').value.trim();
     var email = document.getElementById('create-email').value.trim();
-    if (!name) return PartyUI.showError('create-error', 'আপনার নাম লিখুন।');
+    if (!name) return PartyUI.showError('create-error', 'Please enter your name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return PartyUI.showError('create-error', 'সঠিক ইমেইল লিখুন।');
+      return PartyUI.showError('create-error', 'Please enter a valid email.');
     }
     var btn = document.getElementById('create-btn');
     PartyUI.setLoading(btn, true);
@@ -70,8 +70,8 @@
     PartyUI.showError('join-error', '');
     var code = PartyAPI.normalizeCode(joinCodeInput.value);
     var name = document.getElementById('join-name').value.trim();
-    if (!/^\d{6}$/.test(code)) return PartyUI.showError('join-error', 'সঠিক ৬-সংখ্যার পার্টি কোড দিন।');
-    if (!name) return PartyUI.showError('join-error', 'আপনার নাম লিখুন।');
+    if (!/^\d{6}$/.test(code)) return PartyUI.showError('join-error', 'Please enter a valid 6-digit party code.');
+    if (!name) return PartyUI.showError('join-error', 'Please enter your name.');
     var btn = document.getElementById('join-btn');
     PartyUI.setLoading(btn, true);
     try {

@@ -71,9 +71,9 @@
     var contactPts = (hasEmail ? 4 : 0) + (hasPhone ? 3 : 0) + (hasLink ? 3 : 0);
     check('contact', 'Contact info (email, phone, LinkedIn/GitHub)',
       hasEmail && hasPhone, contactPts, 10,
-      'যোগাযোগের তথ্য যোগ করুন: ইমেইল' + (hasEmail ? '' : ' (পাওয়া যায়নি)') +
-      ', ফোন নম্বর' + (hasPhone ? '' : ' (পাওয়া যায়নি)') +
-      ' এবং LinkedIn/GitHub লিংক।');
+      'Add your contact details: email' + (hasEmail ? '' : ' (missing)') +
+      ', phone number' + (hasPhone ? '' : ' (missing)') +
+      ', and a LinkedIn/GitHub link.');
 
     // --- Sections (20) ---
     var foundSections = SECTION_PATTERNS.filter(function (s) { return s.re.test(cv); });
@@ -81,9 +81,9 @@
     var sectionPts = Math.round((foundSections.length / SECTION_PATTERNS.length) * 20);
     check('sections', 'Standard sections (' + foundSections.length + '/' +
       SECTION_PATTERNS.length + ')', missingSections.length === 0, sectionPts, 20,
-      'এই সেকশনগুলো যোগ করুন: ' +
+      'Add these sections: ' +
       missingSections.map(function (s) { return s.label; }).join(', ') +
-      ' — ATS সিস্টেম এই শিরোনামগুলো খোঁজে।');
+      ' — ATS systems look for these headings.');
 
     // --- Keyword match vs job description (40) ---
     var keywords = jobKeywords(job, 40);
@@ -104,9 +104,9 @@
       keywords.length > 0 && matched.length / keywords.length >= 0.6,
       keywordPts, 40,
       keywords.length
-        ? 'জব ডেসক্রিপশনের এই শব্দগুলো CV-তে নেই — সত্যি হলে অভিজ্ঞতা/স্কিলে যোগ করুন: ' +
+        ? 'These job keywords are missing from your CV — add them to your experience/skills where they are true: ' +
           missing.slice(0, 12).join(', ')
-        : 'জব ডেসক্রিপশন বসালে keyword match স্কোর পাবেন।');
+        : 'Paste a job description to get a keyword-match score.');
 
     // --- Quantified achievements (10) ---
     var numbers = (cv.match(/\d+(\.\d+)?\s*(%|percent|users|clients|projects|members|people|tk|bdt|\$|x\b)/gi) || []).length;
@@ -114,7 +114,7 @@
     var achievePts = Math.min(6, numbers * 2) + (bulletLines >= 3 ? 4 : bulletLines);
     check('achievements', 'Quantified achievements + bullet points',
       numbers >= 2 && bulletLines >= 3, achievePts, 10,
-      'সংখ্যা দিয়ে অর্জন দেখান (যেমন: "৩০% দ্রুত", "৫০০+ ব্যবহারকারী") এবং বুলেট পয়েন্ট ব্যবহার করুন।');
+      'Quantify your achievements (e.g. "30% faster", "500+ users") and use bullet points.');
 
     // --- Length / readability (10) ---
     var wordCount = cv.trim() ? cv.trim().split(/\s+/).length : 0;
@@ -126,10 +126,10 @@
     check('length', 'Length & readability (' + wordCount + ' words)',
       lengthPts >= 6 && readPts >= 4, lengthPts + readPts, 10,
       wordCount < 250
-        ? 'CV অনেক ছোট (' + wordCount + ' শব্দ)। অভিজ্ঞতা ও স্কিল বিস্তারিত লিখুন (লক্ষ্য ২৫০–৯০০ শব্দ)।'
+        ? 'Your CV is quite short (' + wordCount + ' words). Expand your experience and skills (aim for 250–900 words).'
         : wordCount > 900
-          ? 'CV অনেক বড় (' + wordCount + ' শব্দ)। ১–২ পেজে নামিয়ে আনুন।'
-          : 'খুব লম্বা লাইন ভেঙে ছোট বাক্যে লিখুন।');
+          ? 'Your CV is quite long (' + wordCount + ' words). Trim it to 1–2 pages.'
+          : 'Break very long lines into shorter sentences.');
 
     // --- Formatting safety (10) ---
     var weirdChars = (cv.match(/[�\uFFFD]/g) || []).length;
@@ -138,11 +138,11 @@
       (/\t{3,}|\s{8,}/.test(cv) ? 0 : 3);
     check('format', 'ATS-safe formatting (dates, no broken characters)',
       weirdChars === 0 && hasDates, formatPts, 10,
-      'প্রতি অভিজ্ঞতা/শিক্ষায় সাল (যেমন ২০২২–২০২৪) লিখুন; টেবিল/কলাম/ছবির ভিতরের লেখা ATS পড়তে পারে না।');
+      'Add years to each role/education entry (e.g. 2022–2024); ATS cannot read text inside tables, columns or images.');
 
     var score = checks.reduce(function (sum, c) { return sum + c.points; }, 0);
-    var grade = score >= 80 ? 'খুব ভালো' : score >= 60 ? 'ভালো'
-      : score >= 40 ? 'মাঝারি — উন্নতি দরকার' : 'দুর্বল — অনেক কাজ বাকি';
+    var grade = score >= 80 ? 'Excellent' : score >= 60 ? 'Good'
+      : score >= 40 ? 'Fair — needs improvement' : 'Weak — plenty to fix';
 
     return {
       score: score, maxScore: 100, grade: grade,
