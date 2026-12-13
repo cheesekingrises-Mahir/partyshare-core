@@ -30,13 +30,27 @@
     var el = document.getElementById('toast');
     if (!el) return;
     el.textContent = message;
+    el.setAttribute('role', isError ? 'alert' : 'status');
     el.className = 'toast on' + (isError ? ' error' : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.className = 'toast'; }, 3400);
   }
-  async function copyText(text, successMessage) {
+  function markCopied(btn) {
+    if (!btn || !btn.classList) return;
+    btn.classList.add('copied');
+    clearTimeout(btn._copiedTimer);
+    btn._copiedTimer = setTimeout(function () { btn.classList.remove('copied'); }, 1500);
+  }
+  function setLoading(btn, on) {
+    if (!btn || !btn.classList) return;
+    btn.disabled = !!on;
+    btn.classList.toggle('is-loading', !!on);
+    if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
+  }
+  async function copyText(text, successMessage, btn) {
     try {
       await navigator.clipboard.writeText(text);
+      markCopied(btn);
       toast(successMessage || 'কপি হয়েছে!');
       return true;
     } catch (e) {
@@ -47,6 +61,7 @@
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (err) {}
       ta.remove();
+      if (ok) markCopied(btn);
       toast(ok ? (successMessage || 'কপি হয়েছে!') : 'কপি করা যায়নি, নিজে লিখে নিন: ' + text, !ok);
       return ok;
     }
@@ -60,6 +75,6 @@
 
   window.PartyUI = {
     esc: esc, bnNum: bnNum, formatTime: formatTime, formatSize: formatSize,
-    toast: toast, copyText: copyText, showError: showError,
+    toast: toast, copyText: copyText, showError: showError, setLoading: setLoading,
   };
 })();

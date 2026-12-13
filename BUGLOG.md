@@ -322,3 +322,12 @@ auth, ended party, mobile CSS static checks): 66 PASS / 1 FAIL, then fixed.
 - Heartbeat write throttle raised to 2 min/member (admin online window
   3 min) so a 50-member party polling every 2s does not burn Firestore
   free writes; reads still scale with pollers (50k/day free).
+
+## 2026-12-13 Uiverse-inspired polish + no-pink palette
+- Pink/magenta removed everywhere; indigo/teal/mint/amber on soft neutral.
+- Animated Share Party logo, staggered entrances, chat msg-new entrance,
+  button shine/press, input glow, glass-lift cards, composer halo,
+  spring toast, copy feedback, loading spinner/skeleton, ATS count-up.
+- Reviewer fixes: code textarea dark-on-focus, press-beats-hover,
+  shine scoped to primary/mint, nested-target parents don't shift,
+  message animation only on genuinely new shares, reduced-motion final.

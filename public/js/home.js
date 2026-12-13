@@ -56,12 +56,12 @@
       return PartyUI.showError('create-error', 'সঠিক ইমেইল লিখুন।');
     }
     var btn = document.getElementById('create-btn');
-    btn.disabled = true;
+    PartyUI.setLoading(btn, true);
     try {
       goToParty(await PartyAPI.create(name, email));
     } catch (err) {
       PartyUI.showError('create-error', err.message);
-      btn.disabled = false;
+      PartyUI.setLoading(btn, false);
     }
   });
 
@@ -73,12 +73,12 @@
     if (!/^\d{6}$/.test(code)) return PartyUI.showError('join-error', 'সঠিক ৬-সংখ্যার পার্টি কোড দিন।');
     if (!name) return PartyUI.showError('join-error', 'আপনার নাম লিখুন।');
     var btn = document.getElementById('join-btn');
-    btn.disabled = true;
+    PartyUI.setLoading(btn, true);
     try {
       goToParty(await PartyAPI.join(code, name));
     } catch (err) {
       PartyUI.showError('join-error', err.message);
-      btn.disabled = false;
+      PartyUI.setLoading(btn, false);
     }
   });
 })();

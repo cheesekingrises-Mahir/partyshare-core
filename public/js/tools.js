@@ -104,13 +104,37 @@
       var box = $('ats-result');
       box.hidden = false;
       var pct = r.score;
-      $('ats-score-num').textContent = pct;
       $('ats-grade').textContent = r.grade;
       var ring = $('ats-ring-fill');
       var circumference = 2 * Math.PI * 52;
       ring.style.strokeDasharray = circumference;
-      ring.style.strokeDashoffset = circumference * (1 - pct / 100);
-      ring.style.stroke = pct >= 60 ? '#059669' : pct >= 40 ? '#d97706' : '#dc2626';
+      var reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var numEl = $('ats-score-num');
+      if (reduceMotion) {
+        numEl.textContent = pct;
+        ring.style.strokeDashoffset = circumference * (1 - pct / 100);
+      } else {
+        ring.style.strokeDashoffset = circumference;
+        var start = null;
+        var step = function (ts) {
+          if (!start) start = ts;
+          var t = Math.min(1, (ts - start) / 900);
+          numEl.textContent = Math.round(pct * (1 - Math.pow(1 - t, 3)));
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(function () {
+          ring.style.strokeDashoffset = circumference * (1 - pct / 100);
+          requestAnimationFrame(step);
+        });
+      }
+      var top = box.querySelector('.ats-result-top');
+      if (top) { top.classList.remove('pop'); void top.offsetWidth; top.classList.add('pop'); }
+      var ringColor = pct >= 60 ? '#059669' : pct >= 40 ? '#d97706' : '#dc2626';
+      ring.style.stroke = ringColor;
+      ring.style.filter = 'drop-shadow(0 4px 10px ' + ringColor + '59)';
+      var ringWrap = box.querySelector('.ats-ring-wrap');
+      if (ringWrap) ringWrap.setAttribute('aria-label', 'ATS স্কোর ' + pct + ' / ১০০');
       $('ats-checks').innerHTML = r.checks.map(function (c) {
         return '<div class="ats-check' + (c.ok ? ' ok' : ' warn') + '">' +
           '<span class="ats-check-icon" aria-hidden="true">' + (c.ok ? '✓' : '!') + '</span>' +
@@ -129,7 +153,7 @@
       $('ats-suggestions').innerHTML = r.suggestions.length
         ? r.suggestions.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('')
         : '<li>সব চেক পাস করেছে — দারুণ!</li>';
-      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
     });
   }
 

@@ -106,10 +106,12 @@ async function main() {
       partyHtml.includes('id="code-dialog"') && partyHtml.includes('id="code-viewer"') &&
       partyHtml.includes('id="comment-input"') && partyHtml.includes('id="viewer-tabs"'));
     const css = await (await fetch(server.base + '/css/style.css')).text();
-    check('Static', 'css carries purple/pink gradient + bubbles + no-overflow guards',
-      css.includes('#6d28d9') && css.includes('#db2777') &&
+    check('Static', 'css carries indigo/teal gradient (no pink) + bubbles + guards',
+      css.includes('#4338ca') && css.includes('#0d9488') &&
+      !css.includes('#db2777') && !css.includes('#ec4899') &&
       css.includes('.msg.own .msg-bubble') && css.includes('box-sizing: border-box') &&
-      css.includes('overflow-x: hidden'));
+      css.includes('overflow-x: hidden') && css.includes('prefers-reduced-motion') &&
+      css.includes('ps-logo-in') && home.includes('Share<span>Party</span>'));
     const cfgRes = await fetch(server.base + '/api/config');
     const cfg = await cfgRes.json();
     check('Config', 'GET /api/config -> 50 members, 10 MB/file, 500 MB quota, TTL 48h',

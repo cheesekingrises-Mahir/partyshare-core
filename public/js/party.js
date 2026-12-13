@@ -16,9 +16,9 @@
   var lastCommentSig = '';
   var stopped = false;
   var AVATAR_COLORS = [
-    'linear-gradient(135deg,#6d28d9,#db2777)', 'linear-gradient(135deg,#2563eb,#06b6d4)',
-    'linear-gradient(135deg,#059669,#84cc16)', 'linear-gradient(135deg,#d97706,#ef4444)',
-    'linear-gradient(135deg,#7c3aed,#2563eb)', 'linear-gradient(135deg,#db2777,#f59e0b)',
+    'linear-gradient(135deg,#4338ca,#0d9488)', 'linear-gradient(135deg,#2563eb,#06b6d4)',
+    'linear-gradient(135deg,#059669,#65a30d)', 'linear-gradient(135deg,#b45309,#d97706)',
+    'linear-gradient(135deg,#4f46e5,#2563eb)', 'linear-gradient(135deg,#0f766e,#14b8a6)',
   ];
   function avatarHtml(name, id, small) {
     var key = String(id || name || '?');
@@ -65,13 +65,13 @@
 
   document.querySelectorAll('.js-copy-code').forEach(function (b) {
     b.addEventListener('click', function () {
-      PartyUI.copyText(session.code, 'পার্টি কোড কপি হয়েছে: ' + session.code);
+      PartyUI.copyText(session.code, 'পার্টি কোড কপি হয়েছে: ' + session.code, b);
     });
   });
   document.querySelectorAll('.js-copy-invite').forEach(function (b) {
     b.addEventListener('click', function () {
       PartyUI.copyText(location.origin + '/?code=' + encodeURIComponent(session.code),
-        'ইনভাইট লিংক কপি হয়েছে!');
+        'ইনভাইট লিংক কপি হয়েছে!', b);
     });
   });
 
@@ -103,6 +103,7 @@
   });
 
   function scrollFeedBottom(smooth) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) smooth = false;
     var feed = $('feed');
     feed.scrollTo({ top: feed.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
   }
@@ -304,6 +305,10 @@
     });
     if (party.shares.length !== lastShareCount) {
       var first = lastShareCount === -1;
+      if (!first && party.shares.length > lastShareCount) {
+        var lastMsg = feed.querySelector('.msg:last-child .msg-bubble');
+        if (lastMsg) lastMsg.classList.add('msg-new');
+      }
       lastShareCount = party.shares.length;
       // Jump on first load; afterwards only if user was near the bottom
       // (don't yank them away while reading older messages).
@@ -409,7 +414,7 @@
     var text = input.value.trim();
     if (!text) { PartyUI.toast('কিছু লিখুন, তারপর পাঠান।', true); input.focus(); return; }
     var btn = $('send-btn');
-    btn.disabled = true;
+    PartyUI.setLoading(btn, true);
     try {
       await PartyAPI.message(session, text);
       input.value = '';
@@ -418,7 +423,7 @@
       await refresh();
     } catch (err) {
       PartyUI.toast(err.message, true);
-    } finally { btn.disabled = false; input.focus(); }
+    } finally { PartyUI.setLoading(btn, false); input.focus(); }
   }
   $('send-btn').addEventListener('click', sendText);
   input.addEventListener('keydown', function (e) {
@@ -516,7 +521,7 @@
     if (!filename) return PartyUI.showError('code-error', 'ফাইলের নাম লিখুন (যেমন: main.py)।');
     if (!content.trim()) return PartyUI.showError('code-error', 'কোড খালি — কিছু কোড লিখুন বা পেস্ট করুন।');
     var btn = $('code-share-btn');
-    btn.disabled = true;
+    PartyUI.setLoading(btn, true);
     try {
       var res = await PartyAPI.createCode(session, filename, language, content,
         $('code-folder').value || null);
@@ -531,7 +536,7 @@
       openCodeViewer(res.codeFile.id);
     } catch (err) {
       PartyUI.showError('code-error', err.message);
-    } finally { btn.disabled = false; }
+    } finally { PartyUI.setLoading(btn, false); }
   });
 
   // ---- Code viewer + comments ----
@@ -543,6 +548,7 @@
     lastCommentSig = '';
     $('code-viewer').className = 'modal on';
     $('viewer-code').textContent = 'লোড হচ্ছে…';
+    $('viewer-code').classList.add('skeleton');
     $('line-numbers').textContent = '1';
     if (window.__lastParty) renderViewerChrome(window.__lastParty);
     try {
@@ -553,11 +559,13 @@
       if (window.__lastParty) renderViewerChrome(window.__lastParty);
     } catch (err) {
       PartyUI.toast(err.message, true);
+      $('viewer-code').classList.remove('skeleton');
       $('viewer-code').textContent = '';
     }
   }
   function paintCode(f) {
     // XSS-safe: textContent only, never innerHTML for code.
+    $('viewer-code').classList.remove('skeleton');
     $('viewer-code').textContent = f.content;
     var lines = f.content.split('\n').length;
     var nums = [];
@@ -616,7 +624,7 @@
   $('code-viewer').addEventListener('click', function (e) { if (e.target === this) closeCodeViewer(); });
   $('viewer-copy-btn').addEventListener('click', function () {
     var f = codeCache[viewerCodeId];
-    if (f) PartyUI.copyText(f.content, 'কোড কপি হয়েছে: ' + f.displayName);
+    if (f) PartyUI.copyText(f.content, 'কোড কপি হয়েছে: ' + f.displayName, this);
   });
   $('viewer-download-btn').addEventListener('click', async function () {
     var f = codeCache[viewerCodeId] || findCodeFileMeta(window.__lastParty, viewerCodeId);
@@ -636,7 +644,7 @@
     var text = commentInput.value.trim();
     if (!text || !viewerCodeId) return;
     var btn = $('comment-send-btn');
-    btn.disabled = true;
+    PartyUI.setLoading(btn, true);
     try {
       await PartyAPI.addComment(session, viewerCodeId, text);
       commentInput.value = '';
@@ -645,7 +653,7 @@
       await refresh();
     } catch (err) {
       PartyUI.toast(err.message, true);
-    } finally { btn.disabled = false; commentInput.focus(); }
+    } finally { PartyUI.setLoading(btn, false); commentInput.focus(); }
   }
   $('comment-send-btn').addEventListener('click', sendComment);
   commentInput.addEventListener('keydown', function (e) {
@@ -706,7 +714,7 @@
     if (!share) return;
     if (t.hasAttribute('data-download')) downloadShare(share);
     else if (t.hasAttribute('data-preview')) openPreview(share);
-    else if (t.hasAttribute('data-copy')) PartyUI.copyText(share.text || '', 'লেখা কপি হয়েছে!');
+    else if (t.hasAttribute('data-copy')) PartyUI.copyText(share.text || '', 'লেখা কপি হয়েছে!', t);
   });
   $('preview-close-btn').addEventListener('click', closePreview);
   $('preview-modal').addEventListener('click', function (e) { if (e.target === this) closePreview(); });
@@ -740,7 +748,7 @@
     var name = $('folder-name').value.trim();
     if (!name) return PartyUI.showError('folder-error', 'ফোল্ডারের নাম লিখুন।');
     var btn = $('folder-save-btn');
-    btn.disabled = true;
+    PartyUI.setLoading(btn, true);
     try {
       if (editingFolderId) {
         await PartyAPI.renameFolder(session, editingFolderId, name);
@@ -755,7 +763,7 @@
       await refresh();
     } catch (err) {
       PartyUI.showError('folder-error', err.message);
-    } finally { btn.disabled = false; }
+    } finally { PartyUI.setLoading(btn, false); }
   });
   document.addEventListener('click', async function (e) {
     var filterBtn = e.target.closest('[data-folder-filter]');
