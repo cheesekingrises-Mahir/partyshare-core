@@ -1,5 +1,28 @@
 // Home page: create party / join party
 (function () {
+  // ---- Splash intro: timer-based, skippable, once per session ----
+  (function splash() {
+    var el = document.getElementById('splash');
+    if (!document.documentElement.classList.contains('splash-on')) {
+      if (el) el.remove();
+      return;
+    }
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var done = false;
+    function dismiss() {
+      if (done) return; done = true;
+      document.documentElement.classList.remove('splash-on');
+      if (el) {
+        el.classList.add('splash-out');
+        setTimeout(function () { el.remove(); }, reduce ? 60 : 480);
+      }
+      document.removeEventListener('keydown', dismiss);
+    }
+    if (el) el.addEventListener('click', dismiss);
+    document.addEventListener('keydown', dismiss);
+    setTimeout(dismiss, reduce ? 350 : 1600);
+  })();
   var existing = PartyAPI.getSession();
   if (existing && existing.code && existing.token) {
     document.getElementById('resume-box').hidden = false;

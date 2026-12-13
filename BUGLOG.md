@@ -343,3 +343,15 @@ auth, ended party, mobile CSS static checks): 66 PASS / 1 FAIL, then fixed.
   scroll-reveal (once, staggered) for sections/cards, stat count-up on
   view. Progressive enhancement: content visible by default, reveal only
   armed by JS, fully disabled under prefers-reduced-motion.
+
+## 2026-12-13 Splash intro + refined logo/icons
+- Home splash: animated Share Party logo/wordmark, tagline "One code.
+  Your whole class, connected.", small Bangla hint, progress bar + dots,
+  ~1.6s timer, click/key skips, once per browser session
+  (sessionStorage), no-JS never sees it, reduced-motion = 350ms static.
+  Hero entrance held until splash lifts.
+- Logo mark redesigned as original inline SVG (connected share nodes,
+  indigo/blue/teal gradient, amber node) in splash/topbar/party header;
+  public/favicon.svg added. Card/file/code/folder/ATS icons unified as
+  original inline SVG (no downloads, no hotlinks, no license needed)
+  with soft gradient tiles.

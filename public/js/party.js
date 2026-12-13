@@ -206,9 +206,9 @@
         var actions = mine
           ? '<span class="folder-actions">' +
             '<button type="button" data-folder-rename="' + esc(f.id) +
-            '" aria-label="Rename folder">✎</button>' +
+            '" aria-label="Rename folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>' +
             '<button type="button" data-folder-delete="' + esc(f.id) +
-            '" aria-label="Delete folder">✕</button></span>'
+            '" aria-label="Delete folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>'
           : '';
         return chip(f.id, f.name, f.fileCount + f.codeCount, actions);
       }).join('');
@@ -272,7 +272,7 @@
         } else if (s.type === 'code') {
           var cf = (party.codeFiles || []).find(function (f) { return f.id === s.codeId; });
           inner += '<button type="button" class="file-card" data-open-code="' + esc(s.codeId) + '">' +
-            '<span class="file-icon code">&lt;/&gt;</span>' +
+            '<span class="file-icon code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span>' +
             '<span class="file-main"><span class="file-name" style="font-family:var(--mono)">' +
             esc(s.displayName || s.filename) + '</span>' +
             '<span class="file-sub" style="display:block">' +
@@ -369,7 +369,7 @@
     el.innerHTML = list.map(function (f) {
       return '<div class="code-card' + (f.id === viewerCodeId ? ' active' : '') + '">' +
         '<button type="button" class="code-card-main" data-open-code="' + esc(f.id) + '">' +
-        '<span class="file-icon code">&lt;/&gt;</span>' +
+        '<span class="file-icon code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span>' +
         '<span class="file-main"><span class="file-name" style="font-family:var(--mono)">' +
         esc(f.displayName) + '</span>' +
         '<span class="file-sub" style="display:block">' +

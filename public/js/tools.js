@@ -137,7 +137,7 @@
       if (ringWrap) ringWrap.setAttribute('aria-label', 'ATS score ' + pct + ' / 100');
       $('ats-checks').innerHTML = r.checks.map(function (c) {
         return '<div class="ats-check' + (c.ok ? ' ok' : ' warn') + '">' +
-          '<span class="ats-check-icon" aria-hidden="true">' + (c.ok ? '✓' : '!') + '</span>' +
+          '<span class="ats-check-icon" aria-hidden="true">' + (c.ok ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v9"/><circle cx="12" cy="18" r=".5" fill="currentColor"/></svg>') + '</span>' +
           '<span class="ats-check-label">' + esc(c.label) + '</span>' +
           '<span class="ats-check-pts">' + c.points + '/' + c.max + '</span></div>';
       }).join('');

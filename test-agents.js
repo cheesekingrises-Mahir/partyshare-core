@@ -117,6 +117,11 @@ async function main() {
       css.includes('.msg.own .msg-bubble') && css.includes('box-sizing: border-box') &&
       css.includes('overflow-x: hidden') && css.includes('prefers-reduced-motion') &&
       css.includes('ps-logo-in') && home.includes('Share<span>Party</span>'));
+    check('Static', 'splash intro + refined logo/icons + favicon',
+      home.includes('id="splash"') && home.includes('One code. Your whole class, connected.') &&
+      home.includes('sp-splash-seen') && home.includes('/favicon.svg') &&
+      css.includes('.splash-bar') && css.includes('html.splash-on') &&
+      partyHtml.includes('/favicon.svg'));
     const cfgRes = await fetch(server.base + '/api/config');
     const cfg = await cfgRes.json();
     check('Config', 'GET /api/config -> 50 members, 10 MB/file, 500 MB quota, TTL 48h',
